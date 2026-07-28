@@ -116,6 +116,10 @@ export function getTimerState(schedule = {}, elapsedSeconds = 0) {
   };
 }
 
+export function shouldShowTimerRecordPrompt(timerMode = 'idle', timerState = {}) {
+  return timerMode === 'completed' || Boolean(timerState.completed);
+}
+
 export function calculateCuppingTotal(scores = {}) {
   const keys = ['fragrance', 'flavor', 'aftertaste', 'acidity', 'body', 'balance', 'sweetness', 'cleanCup', 'overall'];
   return Math.round(keys.reduce((sum, key) => sum + clampNumber(scores[key], 0, 10, 0), 0) * 10) / 10;
@@ -156,6 +160,52 @@ export function findComparableBrews(logs = [], profile = {}) {
     .sort((a, b) => String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || '')));
 }
 
+export function buildQuickBrewLogPrefill(recipe = {}, elapsedSeconds = null) {
+  const plan = Number(recipe.water) > 0 ? recipe : { ...recipe, ...buildPourPlan(recipe) };
+  const seconds = Number(elapsedSeconds);
+  return {
+    country: recipe.country || '',
+    bean: recipe.beanName || '',
+    variety: recipe.variety || '',
+    process: recipe.process || '',
+    roaster: recipe.roaster || '',
+    roastLevel: recipe.roastLevel || '',
+    grinder: recipe.grinder || '',
+    setting: recipe.grindSetting || '',
+    dripper: recipe.dripper || '',
+    filter: recipe.filter || '',
+    kettle: recipe.kettle || '',
+    scale: recipe.scale || '',
+    dose: recipe.dose || '',
+    water: plan.water || '',
+    temperature: recipe.temperature || '',
+    time: Number.isFinite(seconds) && seconds > 0 ? formatDuration(seconds) : '',
+    otherEquipment: recipe.otherEquipment || ''
+  };
+}
+
+export function buildBrewLogFeedback(logs = [], currentRecord = {}, profile = {}) {
+  const comparisonProfile = profile?.beanName
+    ? profile
+    : {
+        id: currentRecord.beanProfileId || '',
+        beanName: currentRecord.bean || currentRecord.beanName || '',
+        country: currentRecord.country || currentRecord.origin || ''
+      };
+  const comparable = findComparableBrews(logs, comparisonProfile);
+  const previous = comparable.find((record) => record.id !== currentRecord.id) || null;
+  const currentRating = Number(currentRecord.rating);
+  const previousRating = Number(previous?.rating);
+  const ratingDelta = previous
+    && Number.isFinite(currentRating)
+    && Number.isFinite(previousRating)
+    && currentRecord.rating !== ''
+    && previous.rating !== ''
+    ? Math.round((currentRating - previousRating) * 10) / 10
+    : null;
+  return { count: comparable.length, previous, ratingDelta };
+}
+
 export function findCuppingRecordsForBean(logs = [], profile = {}) {
   if (!Array.isArray(logs) || !profile?.id) return [];
   return logs
@@ -176,6 +226,7 @@ export function linkCuppingRecordsToProfiles(logs = [], profiles = []) {
 
 const comparisonFields = [
   ['date', '日期'],
+  ['roastLevel', '烘焙程度'],
   ['grinder', '磨豆機'],
   ['setting', '刻度'],
   ['dose', '粉量', 'g'],
@@ -341,7 +392,8 @@ export function buildRecipeCardModel(recipe = {}, format = 'square') {
       title: String(recipe.beanName || '今日手沖配方'),
       meta: [recipe.country, recipe.variety, recipe.process].filter(Boolean).join(' · '),
       roaster: String(recipe.roaster || ''),
-      roastDate: String(recipe.roastDate || '')
+      roastDate: String(recipe.roastDate || ''),
+      roastLevel: String(recipe.roastLevel || '')
     },
     recipe: {
       dose: Number(recipe.dose) || 0,

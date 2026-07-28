@@ -63,9 +63,17 @@
           <label>處理方法<input id="process" list="processOptions" placeholder="例如 Washed / Natural" /></label>
           <label>烘焙商<input id="roaster" type="text" placeholder="例如本地烘焙商" /></label>
           <label>烘焙日期<input id="roastDate" type="date" /></label>
+          <label>烘焙程度
+            <select id="roastLevel">
+              <option value="">未記錄</option>
+              <option>極淺焙</option><option>淺焙</option><option>中淺焙</option>
+              <option>中焙</option><option>中深焙</option><option>深焙</option>
+              <option>未標示／不確定</option>
+            </select>
+          </label>
           <div class="full compact-actions">
             <button id="saveBeanProfile" type="button">＋ 保存咖啡豆資料</button>
-            <small>下次選擇此咖啡豆，產地、品種、處理法及烘焙資料會自動填入。</small>
+            <small>下次選擇此咖啡豆，產地、品種、處理法、烘焙程度及日期會自動填入；不同烘焙商的分類可能略有差異。</small>
           </div>
 
           <div class="form-section full section-divider">
@@ -156,6 +164,13 @@
             <button id="timerReset" type="button">重設</button>
           </div>
           <ol id="timerPlan" class="timer-plan"></ol>
+          <div id="timerRecordPrompt" class="timer-record-prompt" hidden>
+            <div><strong>沖煮完成，趁味道清楚時記低今杯。</strong><span>配方及器材會自動帶入。</span></div>
+            <div class="action-row">
+              <button id="timerQuickLog" class="primary" type="button">記錄今杯</button>
+              <button id="timerFullCupping" type="button">完整杯測</button>
+            </div>
+          </div>
           <p class="microcopy">預設悶蒸 45 秒、每段相隔 30 秒，最後預留 45 秒滴濾；時間是調整起點。</p>
         </section>
 
@@ -183,6 +198,19 @@
         </section>
       </div>
 
+      <section class="card post-brew-card history-card" aria-labelledby="postBrewTitle">
+        <div>
+          <p class="section-label">AFTER BREW</p>
+          <h3 id="postBrewTitle">完成沖煮？記錄今杯</h3>
+          <p>咖啡豆、研磨、配方及器材會自動帶入；只需補總時間、味道與下次想調整的地方。</p>
+          <div id="lastBrewInsight" class="last-brew-insight" aria-live="polite"></div>
+        </div>
+        <div class="post-brew-actions">
+          <button id="quickLogBrew" class="primary" type="button">記錄今杯</button>
+          <button id="quickFullCupping" type="button">建立完整杯測</button>
+        </div>
+      </section>
+
       <section class="card history-card">
         <div class="card-title-row"><h3>最近沖煮</h3><button class="text-button" data-clear="brewLogs">清除</button></div>
         <div id="brewHistory" class="record-list empty-state">暫時未有紀錄。</div>
@@ -192,6 +220,10 @@
     <section id="grind" class="panel">
       <div class="panel-heading"><div><p class="section-label">BREW LOG</p><h2>記錄研磨、器材與味道結果</h2></div></div>
       <form id="grindForm" class="card form-grid three-col" autocomplete="off">
+        <div id="quickLogNotice" class="quick-log-notice full" hidden>
+          <strong>已從手沖配方帶入資料</strong>
+          <span>請補上總時間、感官評分、味道結果及下次調整。</span>
+        </div>
         <label class="span-two">套用已保存咖啡豆<select id="grindBeanProfile"><option value="">不套用／新咖啡豆</option></select></label>
         <label>套用器材組合<select id="grindEquipmentProfile"><option value="">不套用／新器材組合</option></select></label>
         <label>日期<input name="date" type="date" required /></label>
@@ -200,6 +232,14 @@
         <label>品種<input name="variety" list="varietyOptions" /></label>
         <label>處理方法<input name="process" list="processOptions" /></label>
         <label>烘焙商<input name="roaster" /></label>
+        <label>烘焙程度
+          <select name="roastLevel">
+            <option value="">未記錄</option>
+            <option>極淺焙</option><option>淺焙</option><option>中淺焙</option>
+            <option>中焙</option><option>中深焙</option><option>深焙</option>
+            <option>未標示／不確定</option>
+          </select>
+        </label>
         <label>磨豆機<input name="grinder" list="grinderOptions" value="C40" /></label>
         <div class="grind-setting-control">
           <label for="grindLogSetting">刻度</label>
@@ -228,6 +268,17 @@
         <label class="full">下次調整<textarea name="next" rows="3" placeholder="例如粗 1 click、減少攪拌、提高水溫…"></textarea></label>
         <div class="full action-row"><button class="primary" type="submit">加入紀錄</button><button type="reset">清空欄位</button></div>
       </form>
+      <section id="brewLogSuccess" class="card brew-log-success history-card" hidden aria-live="polite">
+        <div>
+          <p class="section-label">RECORD SAVED</p>
+          <h3 id="brewLogSuccessTitle">已儲存今杯</h3>
+          <p id="brewLogSuccessMessage"></p>
+        </div>
+        <div class="action-row">
+          <button id="viewSavedComparison" class="primary" type="button">與上次比較</button>
+          <button id="viewSavedTrend" type="button">查看風味趨勢</button>
+        </div>
+      </section>
       <section class="card history-card"><div class="card-title-row"><h3>沖煮紀錄</h3><button class="text-button" data-clear="grindLogs">清除</button></div><div id="grindHistory" class="record-list empty-state">暫時未有紀錄。</div></section>
     </section>
 
@@ -328,6 +379,14 @@
         <label>處理方法<input name="process" list="processOptions" placeholder="Washed / Natural…" /></label>
         <label>烘焙商<input name="roaster" /></label>
         <label>烘焙日期<input name="roastDate" type="date" /></label>
+        <label>烘焙程度
+          <select name="roastLevel">
+            <option value="">未記錄</option>
+            <option>極淺焙</option><option>淺焙</option><option>中淺焙</option>
+            <option>中焙</option><option>中深焙</option><option>深焙</option>
+            <option>未標示／不確定</option>
+          </select>
+        </label>
         <label>乾香／濕香<input name="fragrance" type="number" min="0" max="10" step="0.5" value="7" /></label>
         <label>風味<input name="flavor" type="number" min="0" max="10" step="0.5" value="7" /></label>
         <label>餘韻<input name="aftertaste" type="number" min="0" max="10" step="0.5" value="7" /></label>
@@ -415,7 +474,7 @@
   <datalist id="kettleOptions"><option value="Fellow Stagg EKG"></option><option value="Brewista Artisan"></option><option value="Hario Buono"></option></datalist>
   <datalist id="scaleOptions"><option value="Acaia Pearl"></option><option value="Acaia Lunar"></option><option value="Timemore Black Mirror"></option><option value="一般電子磅"></option></datalist>
 
-  <footer>Made for curious brewers · v0.4</footer>
+  <footer>Made for curious brewers · v0.4.2</footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjustGrindSetting,
+  buildBrewLogFeedback,
   buildComparisonRows,
   buildPourPlan,
+  buildQuickBrewLogPrefill,
   buildRecipeCardModel,
   buildTimerSchedule,
   buildTrendSeries,
@@ -21,6 +23,7 @@ import {
   parseDurationSeconds,
   rowsToCsv,
   settingNumberForGrinder,
+  shouldShowTimerRecordPrompt,
   upsertProfile
 } from '../logic.js';
 import {
@@ -64,6 +67,8 @@ test('timer state completes after the final drawdown', () => {
   const schedule = buildTimerSchedule({ dose: 16, ratio: 15.6, bloomMultiplier: 3, pours: 3 });
   assert.equal(getTimerState(schedule, 149).completed, false);
   assert.equal(getTimerState(schedule, 150).completed, true);
+  assert.equal(shouldShowTimerRecordPrompt('running', getTimerState(schedule, 150)), true);
+  assert.equal(shouldShowTimerRecordPrompt('idle', getTimerState(schedule, 0)), false);
 });
 
 test('cupping total sums nine fields', () => {
@@ -89,20 +94,60 @@ test('upsertProfile inserts a new profile at the beginning', () => {
 test('finds same-bean comparison records and builds the requested fields', () => {
   const profile = { id: 'bean-1', beanName: 'Guji', country: 'Ethiopia' };
   const logs = [
-    { id: 'a', beanProfileId: 'bean-1', bean: 'Guji', date: '2026-07-01', grinder: 'C40', setting: '25 clicks', dose: '16', water: '250', temperature: '93', time: '2:35', dripper: 'V60', filter: 'Abaca+', rating: '8' },
+    { id: 'a', beanProfileId: 'bean-1', bean: 'Guji', date: '2026-07-01', roastLevel: '淺焙', grinder: 'C40', setting: '25 clicks', dose: '16', water: '250', temperature: '93', time: '2:35', dripper: 'V60', filter: 'Abaca+', rating: '8' },
     { id: 'b', bean: 'Guji', country: 'Ethiopia', date: '2026-07-02', grinder: 'C40', setting: '26 clicks' },
     { id: 'c', beanProfileId: 'bean-2', bean: 'Nyeri', date: '2026-07-03' }
   ];
   const records = findComparableBrews(logs, profile);
   assert.deepEqual(records.map((record) => record.id), ['b', 'a']);
   const rows = buildComparisonRows(records);
-  assert.deepEqual(rows.map((row) => row.label), ['日期', '磨豆機', '刻度', '粉量', '水量', '水溫', '總時間', '濾杯', '濾紙', '評分']);
+  assert.deepEqual(rows.map((row) => row.label), ['日期', '烘焙程度', '磨豆機', '刻度', '粉量', '水量', '水溫', '總時間', '濾杯', '濾紙', '評分']);
+  assert.equal(rows.find((row) => row.key === 'roastLevel').values[1], '淺焙');
   assert.equal(rows.find((row) => row.key === 'dose').values[1], '16g');
 });
 
 test('comparison output is limited to five records', () => {
   const rows = buildComparisonRows(Array.from({ length: 6 }, (_, index) => ({ date: `2026-07-0${index + 1}` })));
   assert.equal(rows.find((row) => row.key === 'date').values.length, 5);
+});
+
+test('quick brew log prefill carries recipe, equipment and timer values', () => {
+  const prefill = buildQuickBrewLogPrefill({
+    country: 'Ethiopia',
+    beanName: 'Guji',
+    variety: '74110',
+    process: 'Washed',
+    roaster: 'Local Roaster',
+    roastLevel: '淺焙',
+    grinder: 'Comandante C40 MK4',
+    grindSetting: '25 clicks',
+    dripper: 'Hario V60 02',
+    filter: 'CAFEC Abaca+',
+    kettle: 'Fellow Stagg EKG',
+    scale: 'Acaia Pearl',
+    dose: 16,
+    ratio: 15.625,
+    temperature: 93
+  }, 155.8);
+  assert.equal(prefill.bean, 'Guji');
+  assert.equal(prefill.setting, '25 clicks');
+  assert.equal(prefill.roastLevel, '淺焙');
+  assert.equal(prefill.water, 250);
+  assert.equal(prefill.time, '2:35');
+  assert.equal(prefill.filter, 'CAFEC Abaca+');
+});
+
+test('brew log feedback counts same-bean records and compares the previous rating', () => {
+  const profile = { id: 'bean-1', beanName: 'Guji', country: 'Ethiopia' };
+  const current = { id: 'new', beanProfileId: 'bean-1', bean: 'Guji', date: '2026-07-03', rating: '8.5' };
+  const feedback = buildBrewLogFeedback([
+    current,
+    { id: 'previous', beanProfileId: 'bean-1', bean: 'Guji', date: '2026-07-02', rating: '8' },
+    { id: 'other', beanProfileId: 'bean-2', bean: 'Nyeri', date: '2026-07-01', rating: '9' }
+  ], current, profile);
+  assert.equal(feedback.count, 2);
+  assert.equal(feedback.previous.id, 'previous');
+  assert.equal(feedback.ratingDelta, 0.5);
 });
 
 test('trend series parses grind setting and total time', () => {
@@ -133,6 +178,7 @@ test('recipe card model uses supported PNG sizes and excludes personal fields', 
   const model = buildRecipeCardModel({
     beanName: 'Guji',
     country: 'Ethiopia',
+    roastLevel: '淺焙',
     dose: 16,
     ratio: 15.6,
     bloomMultiplier: 3,
@@ -143,6 +189,7 @@ test('recipe card model uses supported PNG sizes and excludes personal fields', 
   assert.equal(model.width, 1080);
   assert.equal(model.height, 1920);
   assert.equal(model.recipe.water, 249.6);
+  assert.equal(model.bean.roastLevel, '淺焙');
   assert.doesNotMatch(JSON.stringify(model), /private@example|私人備註/);
 });
 
