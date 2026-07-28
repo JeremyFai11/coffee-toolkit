@@ -24,6 +24,7 @@ import {
   rowsToCsv,
   settingNumberForGrinder,
   shouldShowTimerRecordPrompt,
+  suggestGrindSetting,
   upsertProfile
 } from '../logic.js';
 import {
@@ -174,6 +175,9 @@ test('uses grinder-specific ranges and steps for grind setting controls', () => 
   assert.equal(getGrinderSettingConfig('1Zpresso K-Ultra').step, 0.1);
   assert.equal(getGrinderSettingConfig('Fellow Ode Brew Grinder Gen 2').max, 11);
   assert.equal(getGrinderSettingConfig('Baratza Encore ESP').step, 1);
+  assert.equal(getGrinderSettingConfig('Baratza Encore ESP').id, 'baratza-encore-esp');
+  assert.equal(getGrinderSettingConfig('Baratza Encore').id, 'baratza-encore');
+  assert.equal(getGrinderSettingConfig('Baratza Virtuoso+').id, 'baratza-virtuoso-plus');
   assert.equal(getGrinderSettingConfig('自訂磨豆機'), null);
 });
 
@@ -182,6 +186,66 @@ test('grind setting plus and minus preserve the grinder unit', () => {
   assert.equal(adjustGrindSetting('6.5', -1, '1Zpresso K-Ultra'), '6.4');
   assert.equal(formatGrindSettingValue(90, 'KINGrinder K6'), '90 clicks');
   assert.equal(settingNumberForGrinder('99 clicks', 'Baratza Encore ESP'), 40);
+});
+
+test('suggests a manufacturer pour-over starting point with small bean adjustments', () => {
+  const baseline = suggestGrindSetting('1Zpresso K-Ultra', {
+    roastLevel: '中焙',
+    process: 'Washed',
+    dose: 16,
+    pours: 3
+  });
+  assert.equal(baseline.available, true);
+  assert.equal(baseline.setting, 8.5);
+  assert.equal(baseline.basis, 'manufacturer-start');
+  assert.match(baseline.source.url, /1zpresso/);
+
+  const lightOnePour = suggestGrindSetting('Comandante C40 MK4', {
+    roastLevel: '極淺焙',
+    process: 'Washed',
+    dose: 16,
+    pours: 1
+  });
+  assert.equal(lightOnePour.setting < 25, true);
+  assert.equal(lightOnePour.setting >= 18, true);
+  assert.match(lightOnePour.reasons.join(' '), /極淺焙/);
+  assert.match(lightOnePour.reasons.join(' '), /一刀流/);
+});
+
+test('prefers the best-rated same-bean record for the selected grinder', () => {
+  const suggestion = suggestGrindSetting('C40', {
+    beanProfileId: 'bean-1',
+    beanName: 'Guji',
+    country: 'Ethiopia',
+    roastLevel: '淺焙'
+  }, [
+    { beanProfileId: 'bean-1', grinder: 'Comandante C40 MK4', setting: '27 clicks', rating: '8.2', date: '2026-07-01' },
+    { beanProfileId: 'bean-1', grinder: 'C40', setting: '29 clicks', rating: '8.8', date: '2026-07-02' },
+    { beanProfileId: 'bean-2', grinder: 'C40', setting: '31 clicks', rating: '9.5', date: '2026-07-03' },
+    { beanProfileId: 'bean-1', grinder: 'KINGrinder K6', setting: '90 clicks', rating: '9.2', date: '2026-07-04' }
+  ]);
+  assert.equal(suggestion.basis, 'personal-history');
+  assert.equal(suggestion.formatted, '29 clicks');
+  assert.match(suggestion.reasons[0], /8.8/);
+});
+
+test('does not invent a universal setting for calibration-sensitive grinders', () => {
+  const unsupported = suggestGrindSetting('DF64 Gen 2', {
+    beanName: 'Guji',
+    roastLevel: '淺焙'
+  });
+  assert.equal(unsupported.available, false);
+  assert.equal(unsupported.basis, 'calibration-sensitive');
+
+  const learned = suggestGrindSetting('DF64 Gen 2', {
+    beanName: 'Guji',
+    country: 'Ethiopia'
+  }, [
+    { bean: 'Guji', country: 'Ethiopia', grinder: 'DF64', setting: '63.5', rating: '8.7' }
+  ]);
+  assert.equal(learned.available, true);
+  assert.equal(learned.basis, 'personal-history');
+  assert.equal(learned.formatted, '63.5');
 });
 
 test('recipe card model uses supported PNG sizes and excludes personal fields', () => {

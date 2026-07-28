@@ -21,6 +21,7 @@ import {
   rowsToCsv,
   settingNumberForGrinder,
   shouldShowTimerRecordPrompt,
+  suggestGrindSetting,
   upsertProfile
 } from './logic.js';
 import {
@@ -235,6 +236,9 @@ $('#brewPreset').addEventListener('change', (event) => {
   if (!preset) return;
   Object.entries(preset).forEach(([id, value]) => setElementValue(document.getElementById(id), value));
   brewGrindControl.sync();
+  grindSuggestionManual = true;
+  lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
+  renderGrindSuggestion();
   updateRecipe();
   scheduleRememberLastBrew();
 });
@@ -275,6 +279,96 @@ function getBrewInput() {
     notes: $('#brewNotes').value.trim()
   };
 }
+
+let grindSuggestionManual = false;
+let applyingGrindSuggestion = false;
+let lastSuggestionGrinderId = '';
+let currentGrindSuggestion = null;
+
+function applySuggestedGrindSetting(suggestion = currentGrindSuggestion) {
+  if (!suggestion?.available) return;
+  applyingGrindSuggestion = true;
+  $('#grindSetting').value = suggestion.formatted;
+  $('#grindSetting').dispatchEvent(new Event('input', { bubbles: true }));
+  applyingGrindSuggestion = false;
+  grindSuggestionManual = false;
+  brewGrindControl.sync();
+}
+
+function renderGrindSuggestion({ autoApply = false } = {}) {
+  const grinder = $('#grinder').value.trim();
+  const suggestion = suggestGrindSetting(grinder, getBrewInput(), data.grindLogs);
+  currentGrindSuggestion = suggestion;
+  const root = $('#grindSuggestion');
+  const value = $('#grindSuggestionValue');
+  const reason = $('#grindSuggestionReason');
+  const range = $('#grindSuggestionRange');
+  const button = $('#applyGrindSuggestion');
+  const source = $('#grindSuggestionSource');
+
+  if (autoApply && !grindSuggestionManual) {
+    if (suggestion.available) {
+      applySuggestedGrindSetting(suggestion);
+    } else {
+      applyingGrindSuggestion = true;
+      $('#grindSetting').value = '';
+      $('#grindSetting').dispatchEvent(new Event('input', { bubbles: true }));
+      applyingGrindSuggestion = false;
+      brewGrindControl.sync();
+    }
+  }
+
+  root.classList.toggle('is-manual', grindSuggestionManual && suggestion.available);
+  root.classList.toggle('is-unavailable', !suggestion.available);
+  value.textContent = suggestion.available ? suggestion.formatted : '保留手動設定';
+  reason.textContent = `${grindSuggestionManual && suggestion.available ? '已保留你自行調整的刻度。' : ''}${suggestion.reasons.join('；')}`;
+  button.hidden = !suggestion.available;
+  button.textContent = grindSuggestionManual ? '套用建議' : '重新套用';
+
+  if (suggestion.range) {
+    range.hidden = false;
+    range.textContent = `可先試 ${formatGrindSettingValue(suggestion.range.min, grinder)}–${formatGrindSettingValue(suggestion.range.max, grinder)}`;
+  } else {
+    range.hidden = true;
+    range.textContent = '';
+  }
+
+  if (suggestion.source?.url) {
+    source.hidden = false;
+    source.href = suggestion.source.url;
+    source.textContent = `資料來源：${suggestion.source.label}`;
+  } else {
+    source.hidden = true;
+    source.removeAttribute('href');
+  }
+}
+
+function handleSuggestedGrinderChange() {
+  const config = getGrinderSettingConfig($('#grinder').value);
+  const nextId = config?.id || '';
+  const changedModel = Boolean(nextId && nextId !== lastSuggestionGrinderId);
+  if (changedModel) grindSuggestionManual = false;
+  lastSuggestionGrinderId = nextId;
+  renderGrindSuggestion({ autoApply: changedModel });
+}
+
+$('#grindSetting').addEventListener('input', () => {
+  if (applyingGrindSuggestion) return;
+  grindSuggestionManual = true;
+  renderGrindSuggestion();
+});
+$('#grinder').addEventListener('input', handleSuggestedGrinderChange);
+$('#grinder').addEventListener('change', handleSuggestedGrinderChange);
+['roastLevel', 'process', 'dose', 'pours'].forEach((id) => {
+  document.getElementById(id).addEventListener('input', () => {
+    renderGrindSuggestion({ autoApply: !grindSuggestionManual });
+  });
+});
+$('#applyGrindSuggestion').addEventListener('click', () => {
+  applySuggestedGrindSetting();
+  renderGrindSuggestion();
+});
+
 function applyBrewInput(values = {}) {
   Object.entries(values).forEach(([id, value]) => setElementValue(document.getElementById(id), value));
   brewGrindControl.sync();
@@ -309,12 +403,16 @@ function renderProfileSelectors() {
 function applyBeanProfileToBrew(profile) {
   if (!profile) return;
   applyBrewInput(profile);
+  renderGrindSuggestion({ autoApply: !grindSuggestionManual });
   updateRecipe();
   scheduleRememberLastBrew();
 }
 function applyEquipmentProfileToBrew(profile) {
   if (!profile) return;
   applyBrewInput(profile);
+  grindSuggestionManual = false;
+  lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
+  renderGrindSuggestion({ autoApply: true });
   updateRecipe();
   scheduleRememberLastBrew();
 }
@@ -807,6 +905,7 @@ $('#grindForm').addEventListener('submit', (event) => {
   const feedback = buildBrewLogFeedback(data.grindLogs, record, profile);
   saveData();
   renderAll();
+  renderGrindSuggestion();
   form.reset();
   showBrewLogSuccess(record, feedback);
   setTimeout(() => { form.elements.date.value = today(); }, 0);
@@ -1189,8 +1288,12 @@ $('#importJson').addEventListener('change', async (event) => {
   try {
     data = migrateData(JSON.parse(await file.text()));
     saveData(); renderAll();
-    if (data.preferences.rememberLastBrew && data.preferences.lastBrew) applyBrewInput(data.preferences.lastBrew);
+    const restoredLastBrew = Boolean(data.preferences.rememberLastBrew && data.preferences.lastBrew);
+    if (restoredLastBrew) applyBrewInput(data.preferences.lastBrew);
     $('#rememberLastBrew').checked = Boolean(data.preferences.rememberLastBrew);
+    grindSuggestionManual = restoredLastBrew;
+    lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
+    renderGrindSuggestion({ autoApply: !restoredLastBrew });
     updateRecipe(); updateCuppingScore();
     alert('匯入完成。');
   } catch { alert('無法讀取：請選擇由 Coffee Lab 匯出的 JSON 檔。'); }
@@ -1207,12 +1310,16 @@ function initialize() {
   $('#timerAlerts').checked = Boolean(data.preferences.alertsEnabled);
   renderReferenceDatalists();
   renderProfileSelectors();
-  if (data.preferences.rememberLastBrew && data.preferences.lastBrew) {
+  const restoredLastBrew = Boolean(data.preferences.rememberLastBrew && data.preferences.lastBrew);
+  if (restoredLastBrew) {
     applyBrewInput(data.preferences.lastBrew);
     if (data.preferences.lastBrew.beanProfileId) $('#beanProfileSelect').value = data.preferences.lastBrew.beanProfileId;
   }
   renderAll();
   syncGrindControls();
+  grindSuggestionManual = restoredLastBrew;
+  lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
+  renderGrindSuggestion({ autoApply: !restoredLastBrew });
   updateRecipe();
   updateCuppingScore();
   renderTimer();

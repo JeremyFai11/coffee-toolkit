@@ -268,22 +268,179 @@ export function parseNumericSetting(value) {
   return match ? Number(match[0]) : null;
 }
 
+const grinderSources = {
+  comandante: {
+    label: 'Comandante 官方 FAQ',
+    url: 'https://comandantegrinder.com/pages/faq'
+  },
+  oneZpresso: {
+    label: '1Zpresso 官方手沖調校指南',
+    url: 'https://1zpresso.coffee/how-to-dial-in-the-perfect-grind-size-for-pour-over-coffee/'
+  },
+  kingrinder: {
+    label: 'KINGrinder 官方研磨刻度表',
+    url: 'https://www.kingrinder.com/_blog'
+  },
+  fellow: {
+    label: 'Fellow 官方手沖指南',
+    url: 'https://fellowproducts.com/pages/how-to-pour-over'
+  },
+  fellowOpus: {
+    label: 'Fellow 官方 Opus 手沖配方',
+    url: 'https://fellowproducts.com/blogs/brew-talks/fellows-take-on-onyx-monarch-brew-guide'
+  },
+  baratza: {
+    label: 'Baratza 官方 V60 指南',
+    url: 'https://www.baratza.com/en-us/blog/brew-guides/hario-v60-brew-guide'
+  }
+};
+
 const grinderSettingConfigs = [
-  { aliases: ['comandante c40', 'c40'], min: 0, max: 50, step: 1, defaultValue: 25, precision: 0, unit: 'clicks', help: 'Comandante clicks' },
-  { aliases: ['1zpresso k-ultra', 'k-ultra'], min: 0, max: 12, step: 0.1, defaultValue: 6.5, precision: 1, unit: '', help: '每小格 0.1；每圈 100 clicks' },
-  { aliases: ['1zpresso zp6 special', 'zp6 special', 'zp6'], min: 0, max: 9, step: 0.1, defaultValue: 5, precision: 1, unit: '', help: '外置刻度，每小格 0.1' },
-  { aliases: ['1zpresso x-ultra', 'x-ultra'], min: 0, max: 10, step: 0.1, defaultValue: 6, precision: 1, unit: '', help: '外置刻度，每小格 0.1' },
-  { aliases: ['1zpresso q2', '1zpresso q air', 'q2', 'q air'], min: 0, max: 90, step: 1, defaultValue: 45, precision: 0, unit: 'clicks', help: '由歸零點計算 clicks' },
-  { aliases: ['kingrinder k6', 'k6'], min: 0, max: 180, step: 1, defaultValue: 90, precision: 0, unit: 'clicks', help: '每圈 60 clicks' },
-  { aliases: ['fellow ode brew grinder gen 2', 'fellow ode gen 2', 'fellow ode', 'ode gen 2'], min: 1, max: 11, step: 1 / 3, defaultValue: 16 / 3, precision: 2, unit: '', help: '1–11，共 31 格；0.33 約等於一小格' },
-  { aliases: ['fellow opus 2', 'fellow opus', 'opus 2', 'opus'], min: 1, max: 11, step: 0.25, defaultValue: 6, precision: 2, unit: '', help: '外環 1–11，每小格 0.25' },
-  { aliases: ['baratza encore esp', 'baratza encore', 'baratza virtuoso+', 'encore esp', 'virtuoso+'], min: 1, max: 40, step: 1, defaultValue: 25, precision: 0, unit: '', help: '機身刻度 1–40' },
-  { aliases: ['timemore sculptor 064s', 'timemore sculptor 078s', 'sculptor 064s', 'sculptor 078s'], min: 0, max: 18, step: 0.1, defaultValue: 8, precision: 1, unit: '', help: 'S 型號為無段微調' },
-  { aliases: ['timemore sculptor 064', 'timemore sculptor 078', 'sculptor 064', 'sculptor 078'], min: 0, max: 18, step: 0.5, defaultValue: 8, precision: 1, unit: '', help: '手沖型號為 36 格' },
-  { aliases: ['timemore c2', 'timemore c3', 'timemore c3s', 'chestnut c2', 'chestnut c3'], min: 0, max: 36, step: 1, defaultValue: 18, precision: 0, unit: 'clicks', help: '由歸零點計算 clicks' },
-  { aliases: ['df64 gen 2', 'df64'], min: 0, max: 100, step: 0.1, defaultValue: 60, precision: 1, unit: '', help: '無段刻度；以機身指針為準' },
-  { aliases: ['mahlkönig ek43', 'mahlkonig ek43', 'ek43'], min: 0, max: 16, step: 0.1, defaultValue: 9, precision: 1, unit: '', help: '無段刻度；以機身指針為準' },
-  { aliases: ['mahlkönig x54', 'mahlkonig x54', 'x54'], min: 1, max: 35, step: 1, defaultValue: 25, precision: 0, unit: '', help: '機身刻度 1–35' }
+  {
+    id: 'comandante-c40',
+    aliases: ['comandante c40', 'c40'],
+    min: 0,
+    max: 50,
+    step: 1,
+    defaultValue: 25,
+    precision: 0,
+    unit: 'clicks',
+    help: '由 click zero 起計',
+    pourOver: { min: 18, max: 35, base: 25 },
+    source: grinderSources.comandante
+  },
+  {
+    id: '1zpresso-k-ultra',
+    aliases: ['1zpresso k-ultra', 'k-ultra'],
+    min: 0,
+    max: 12,
+    step: 0.1,
+    defaultValue: 8.5,
+    precision: 1,
+    unit: '',
+    help: '外置刻度；8.0–9.0 即由歸零起計 80–90 clicks',
+    pourOver: { min: 8, max: 9, base: 8.5 },
+    source: grinderSources.oneZpresso
+  },
+  {
+    id: '1zpresso-zp6',
+    aliases: ['1zpresso zp6 special', 'zp6 special', 'zp6'],
+    min: 0,
+    max: 9,
+    step: 0.1,
+    defaultValue: 4.5,
+    precision: 1,
+    unit: '',
+    help: '外置刻度；4.0–5.0 即由歸零起計 40–50 clicks',
+    pourOver: { min: 4, max: 5, base: 4.5 },
+    source: grinderSources.oneZpresso
+  },
+  {
+    id: '1zpresso-x-ultra',
+    aliases: ['1zpresso x-ultra', 'x-ultra'],
+    min: 0,
+    max: 10,
+    step: 0.1,
+    defaultValue: 6,
+    precision: 1,
+    unit: '',
+    help: '不同版本的圈數記法或會不同，請以歸零後實際刻度為準'
+  },
+  {
+    id: '1zpresso-q-series',
+    aliases: ['1zpresso q2', '1zpresso q air', 'q2', 'q air'],
+    min: 0,
+    max: 90,
+    step: 1,
+    defaultValue: 45,
+    precision: 0,
+    unit: 'clicks',
+    help: '不同版本每圈格數不同，請由歸零點起計'
+  },
+  {
+    id: 'kingrinder-k6',
+    aliases: ['kingrinder k6', 'k6'],
+    min: 0,
+    max: 180,
+    step: 1,
+    defaultValue: 90,
+    precision: 0,
+    unit: 'clicks',
+    help: '由歸零起計；每圈 60 clicks',
+    pourOver: { min: 60, max: 120, base: 90 },
+    source: grinderSources.kingrinder
+  },
+  {
+    id: 'fellow-ode-gen2',
+    aliases: ['fellow ode brew grinder gen 2', 'fellow ode gen 2', 'fellow ode', 'ode gen 2'],
+    min: 1,
+    max: 11,
+    step: 1 / 3,
+    defaultValue: 5,
+    precision: 2,
+    unit: '',
+    help: '1–11，共 31 格；0.33 約等於一小格',
+    pourOver: { min: 4, max: 6, base: 5 },
+    source: grinderSources.fellow
+  },
+  {
+    id: 'fellow-opus',
+    aliases: ['fellow opus 2', 'fellow opus', 'opus 2', 'opus'],
+    min: 1,
+    max: 11,
+    step: 0.25,
+    defaultValue: 5.75,
+    precision: 2,
+    unit: '',
+    help: '外環 1–11，每小格 0.25',
+    pourOver: { min: 5.25, max: 6.25, base: 5.75 },
+    source: grinderSources.fellowOpus
+  },
+  {
+    id: 'baratza-encore-esp',
+    aliases: ['baratza encore esp', 'encore esp'],
+    min: 1,
+    max: 40,
+    step: 1,
+    defaultValue: 25,
+    precision: 0,
+    unit: '',
+    help: '21–40 為官方標示的 filter brewing 區域',
+    pourOver: { min: 21, max: 30, base: 25 },
+    source: grinderSources.baratza
+  },
+  {
+    id: 'baratza-virtuoso-plus',
+    aliases: ['baratza virtuoso+', 'baratza virtuoso plus', 'virtuoso+', 'virtuoso plus'],
+    min: 1,
+    max: 40,
+    step: 1,
+    defaultValue: 23,
+    precision: 0,
+    unit: '',
+    help: '機身刻度 1–40',
+    pourOver: { min: 20, max: 26, base: 23 },
+    source: grinderSources.baratza
+  },
+  {
+    id: 'baratza-encore',
+    aliases: ['baratza encore', 'encore'],
+    min: 1,
+    max: 40,
+    step: 1,
+    defaultValue: 23,
+    precision: 0,
+    unit: '',
+    help: '機身刻度 1–40',
+    pourOver: { min: 20, max: 26, base: 23 },
+    source: grinderSources.baratza
+  },
+  { id: 'timemore-sculptor-s', aliases: ['timemore sculptor 064s', 'timemore sculptor 078s', 'sculptor 064s', 'sculptor 078s'], min: 0, max: 18, step: 0.1, defaultValue: 8, precision: 1, unit: '', help: 'S 型號為無段微調；零點、刀盤及校正會影響讀數' },
+  { id: 'timemore-sculptor', aliases: ['timemore sculptor 064', 'timemore sculptor 078', 'sculptor 064', 'sculptor 078'], min: 0, max: 18, step: 0.5, defaultValue: 8, precision: 1, unit: '', help: '手沖型號為 36 格；請按實際流速調校' },
+  { id: 'timemore-c-series', aliases: ['timemore c2', 'timemore c3', 'timemore c3s', 'chestnut c2', 'chestnut c3'], min: 0, max: 36, step: 1, defaultValue: 18, precision: 0, unit: 'clicks', help: '不同 C 系列版本的每圈格數或會不同，請由歸零點起計' },
+  { id: 'df64', aliases: ['df64 gen 2', 'df64'], min: 0, max: 100, step: 0.1, defaultValue: 60, precision: 1, unit: '', help: '無段刻度；零點、刀盤及校正會影響讀數' },
+  { id: 'mahlkonig-ek43', aliases: ['mahlkönig ek43', 'mahlkonig ek43', 'ek43'], min: 0, max: 16, step: 0.1, defaultValue: 9, precision: 1, unit: '', help: '無段刻度；零點、刀盤及校正會影響讀數' },
+  { id: 'mahlkonig-x54', aliases: ['mahlkönig x54', 'mahlkonig x54', 'x54'], min: 1, max: 35, step: 1, defaultValue: 25, precision: 0, unit: '', help: '校正位置會影響機身讀數，請以實際流速為準' }
 ];
 
 export function getGrinderSettingConfig(grinder = '') {
@@ -324,6 +481,161 @@ export function adjustGrindSetting(value, direction, grinder = '') {
   const current = parsed === null ? config.defaultValue : parsed;
   const next = Math.min(config.max, Math.max(config.min, current + (config.step * delta)));
   return formatGrindSettingValue(next, grinder);
+}
+
+function snapSetting(value, config) {
+  const clamped = Math.min(config.max, Math.max(config.min, value));
+  const steps = Math.round((clamped - config.min) / config.step);
+  return Number((config.min + (steps * config.step)).toFixed(config.precision));
+}
+
+function historyMatchesBean(record = {}, recipe = {}) {
+  if (recipe.beanProfileId) return record.beanProfileId === recipe.beanProfileId;
+  const recipeBean = normalizeProfileValue(recipe.beanName || recipe.bean);
+  const recordBean = normalizeProfileValue(record.beanName || record.bean);
+  if (!recipeBean || recipeBean !== recordBean) return false;
+  const recipeCountry = normalizeProfileValue(recipe.country || recipe.origin);
+  const recordCountry = normalizeProfileValue(record.country || record.origin);
+  return !recipeCountry || !recordCountry || recipeCountry === recordCountry;
+}
+
+function findBestRatedGrindHistory(history = [], recipe = {}, grinder = '', config = null) {
+  if (!Array.isArray(history)) return null;
+  const grinderName = normalizeProfileValue(grinder);
+  return history
+    .flatMap((record) => {
+      if (!historyMatchesBean(record, recipe)) return [];
+      const recordConfig = getGrinderSettingConfig(record.grinder);
+      const sameGrinder = config && recordConfig
+        ? recordConfig.id === config.id
+        : normalizeProfileValue(record.grinder) === grinderName;
+      const setting = parseNumericSetting(record.setting ?? record.grindSetting);
+      const rating = Number(record.rating);
+      if (!sameGrinder || setting === null || !Number.isFinite(rating) || record.rating === '') return [];
+      if (config && (setting < config.min || setting > config.max)) return [];
+      return [{ record, setting, rating }];
+    })
+    .sort((a, b) => b.rating - a.rating
+      || String(b.record.date || b.record.createdAt || '').localeCompare(String(a.record.date || a.record.createdAt || '')))[0] || null;
+}
+
+function grindHeuristic(recipe = {}) {
+  const reasons = [];
+  let adjustment = 0;
+  const roastLevel = normalizeProfileValue(recipe.roastLevel);
+  const roastAdjustments = new Map([
+    ['極淺焙', -0.12],
+    ['淺焙', -0.08],
+    ['中淺焙', -0.04],
+    ['中焙', 0],
+    ['中深焙', 0.05],
+    ['深焙', 0.1]
+  ]);
+  if (roastAdjustments.has(roastLevel)) {
+    const roastAdjustment = roastAdjustments.get(roastLevel);
+    adjustment += roastAdjustment;
+    if (roastAdjustment < 0) reasons.push(`${recipe.roastLevel}：起點稍幼`);
+    if (roastAdjustment > 0) reasons.push(`${recipe.roastLevel}：起點稍粗`);
+  }
+
+  const process = normalizeProfileValue(recipe.process);
+  if (['natural', 'honey', 'anaerobic', 'carbonic', '日曬', '蜜處理', '厭氧', '碳浸'].some((term) => process.includes(term))) {
+    adjustment += 0.04;
+    reasons.push('較高發酵感處理：起點稍粗');
+  }
+
+  const dose = Number(recipe.dose);
+  if (Number.isFinite(dose) && dose <= 14) {
+    adjustment -= 0.04;
+    reasons.push('較小粉量：起點稍幼');
+  } else if (Number.isFinite(dose) && dose >= 20) {
+    adjustment += 0.04;
+    reasons.push('較大粉量：起點稍粗');
+  }
+
+  const pours = Number(recipe.pours);
+  if (pours === 1) {
+    adjustment -= 0.03;
+    reasons.push('一刀流：起點稍幼');
+  } else if (pours >= 4) {
+    adjustment += 0.03;
+    reasons.push('較多段注水：起點稍粗');
+  }
+
+  return {
+    adjustment: Math.min(0.2, Math.max(-0.2, adjustment)),
+    reasons
+  };
+}
+
+export function suggestGrindSetting(grinder = '', recipe = {}, history = []) {
+  const config = getGrinderSettingConfig(grinder);
+  const personal = findBestRatedGrindHistory(history, recipe, grinder, config);
+
+  if (personal) {
+    const setting = config ? snapSetting(personal.setting, config) : personal.setting;
+    const width = config ? Math.max(config.step * 2, ((config.pourOver?.max || config.max) - (config.pourOver?.min || config.min)) * 0.1) : null;
+    const range = config && width
+      ? {
+          min: snapSetting(setting - width, config),
+          max: snapSetting(setting + width, config)
+        }
+      : null;
+    return {
+      available: true,
+      setting,
+      formatted: config
+        ? formatGrindSettingValue(setting, grinder)
+        : String(personal.record.setting ?? personal.record.grindSetting),
+      range,
+      basis: 'personal-history',
+      reasons: [`同豆同磨豆機最高評分紀錄：${personal.rating} / 10${personal.record.date ? `（${personal.record.date}）` : ''}`],
+      source: null
+    };
+  }
+
+  if (!config) {
+    return {
+      available: false,
+      setting: null,
+      formatted: '',
+      range: null,
+      basis: 'unsupported',
+      reasons: ['未有這款磨豆機的可靠刻度資料；仍可直接輸入及用 −／＋ 微調。'],
+      source: null
+    };
+  }
+
+  if (!config.pourOver) {
+    return {
+      available: false,
+      setting: null,
+      formatted: '',
+      range: null,
+      basis: 'calibration-sensitive',
+      reasons: ['這款磨豆機的版本、零點或刀盤校正會明顯影響讀數；有同豆評分紀錄後會優先用你的最佳紀錄。'],
+      source: config.source || null
+    };
+  }
+
+  const heuristic = grindHeuristic(recipe);
+  const span = config.pourOver.max - config.pourOver.min;
+  const setting = snapSetting(config.pourOver.base + (span * heuristic.adjustment), config);
+  const rangeWidth = Math.max(config.step * 2, span * 0.1);
+  return {
+    available: true,
+    setting,
+    formatted: formatGrindSettingValue(setting, grinder),
+    range: {
+      min: snapSetting(Math.max(config.pourOver.min, setting - rangeWidth), config),
+      max: snapSetting(Math.min(config.pourOver.max, setting + rangeWidth), config)
+    },
+    basis: 'manufacturer-start',
+    reasons: heuristic.reasons.length
+      ? heuristic.reasons
+      : ['按品牌手沖起點，配合目前沖煮資料。'],
+    source: config.source || null
+  };
 }
 
 const trendMetrics = [

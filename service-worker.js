@@ -1,4 +1,4 @@
-const CACHE = 'coffee-lab-v4-20260728-one-pour-1';
+const CACHE = 'coffee-lab-v4-20260728-grind-suggestion-1';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './logic.js', './reference-data.js', './manifest.webmanifest', './assets/icon.svg', './assets/apple-touch-icon.png'];
 self.addEventListener('install', (event) => event.waitUntil(
   caches.open(CACHE)

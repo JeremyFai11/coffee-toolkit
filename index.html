@@ -87,15 +87,31 @@
           <label>水溫（°C）<input id="temperature" type="number" min="70" max="100" step="1" value="93" /></label>
           <label>悶蒸倍數<input id="bloomMultiplier" type="number" min="1" max="5" step="0.1" value="3" /></label>
           <label>主注水段數<select id="pours"><option value="1">1（一刀流）</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-          <div class="grind-setting-control">
-            <label for="grindSetting">研磨刻度</label>
-            <div class="setting-input-row">
-              <button id="brewGrindMinus" class="setting-button" type="button" aria-label="研磨刻度減一級，調幼">−</button>
-              <input id="grindSetting" type="text" value="25 clicks" placeholder="例如 25 clicks" inputmode="decimal" />
-              <button id="brewGrindPlus" class="setting-button" type="button" aria-label="研磨刻度加一級，調粗">＋</button>
+          <div class="grind-pair full">
+            <label>磨豆機<input id="grinder" list="grinderOptions" value="C40" placeholder="例如 C40" /></label>
+            <div class="grind-setting-control">
+              <label for="grindSetting">研磨刻度</label>
+              <div class="setting-input-row">
+                <button id="brewGrindMinus" class="setting-button" type="button" aria-label="研磨刻度減一級，調幼">−</button>
+                <input id="grindSetting" type="text" value="25 clicks" placeholder="例如 25 clicks" inputmode="decimal" />
+                <button id="brewGrindPlus" class="setting-button" type="button" aria-label="研磨刻度加一級，調粗">＋</button>
+              </div>
+              <input id="brewGrindRange" class="setting-range" type="range" aria-label="拖動手沖配方研磨刻度" />
+              <small id="brewGrindHelp" class="setting-help"></small>
             </div>
-            <input id="brewGrindRange" class="setting-range" type="range" aria-label="拖動手沖配方研磨刻度" />
-            <small id="brewGrindHelp" class="setting-help"></small>
+            <aside id="grindSuggestion" class="grind-suggestion" aria-live="polite">
+              <div class="grind-suggestion-heading">
+                <span>按咖啡豆資料建議起點</span>
+                <strong id="grindSuggestionValue">25 clicks</strong>
+              </div>
+              <p id="grindSuggestionReason">按品牌手沖起點，配合目前沖煮資料。</p>
+              <div class="grind-suggestion-footer">
+                <small id="grindSuggestionRange">建議微調範圍：23–27 clicks</small>
+                <button id="applyGrindSuggestion" class="text-button" type="button">套用建議</button>
+              </div>
+              <a id="grindSuggestionSource" href="#" target="_blank" rel="noopener noreferrer">查看品牌資料來源</a>
+              <small class="grind-suggestion-note">只係沖煮起點，仍應按流速同味道調校；你手動修改後，系統唔會自動覆蓋。</small>
+            </aside>
           </div>
 
           <div class="form-section full section-divider">
@@ -108,7 +124,6 @@
             </label>
           </div>
           <label>組合名稱<input id="equipmentProfileName" placeholder="例如：屋企 V01 組合" /></label>
-          <label>磨豆機<input id="grinder" list="grinderOptions" value="C40" placeholder="例如 C40" /></label>
           <label>濾杯<input id="dripper" list="dripperOptions" value="Hario V01" placeholder="例如 Hario V01" /></label>
           <label>濾紙<input id="filter" list="filterOptions" value="一般 V60 濾紙" placeholder="例如 CAFEC T-92" /></label>
           <label>手沖壺<input id="kettle" list="kettleOptions" placeholder="例如 Brewista Artisan" /></label>
@@ -474,7 +489,7 @@
   <datalist id="kettleOptions"><option value="Fellow Stagg EKG"></option><option value="Brewista Artisan"></option><option value="Hario Buono"></option></datalist>
   <datalist id="scaleOptions"><option value="Acaia Pearl"></option><option value="Acaia Lunar"></option><option value="Timemore Black Mirror"></option><option value="一般電子磅"></option></datalist>
 
-  <footer>Made for curious brewers · v0.4.3</footer>
+  <footer>Made for curious brewers · v0.4.4</footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>
