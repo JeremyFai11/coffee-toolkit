@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f7f4ee" />
+  <meta name="description" content="離線咖啡豆、器材、手沖配方、磨豆與杯測紀錄工具。" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>Coffee Lab｜咖啡豆、器材與沖煮紀錄</title>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">LOCAL-FIRST COFFEE TOOLKIT</p>
+      <h1>Coffee Lab</h1>
+      <p class="subtitle">咖啡豆資料、器材組合、手沖配方、磨豆與杯測紀錄，一個離線工具完成。</p>
+    </div>
+    <div class="privacy-pill" title="資料只儲存在這部裝置的瀏覽器">🔒 本機記憶</div>
+  </header>
+
+  <nav class="tabs" aria-label="主要功能">
+    <button class="tab is-active" data-tab="brew">手沖計算</button>
+    <button class="tab" data-tab="grind">沖煮紀錄</button>
+    <button class="tab" data-tab="analysis">比較／趨勢</button>
+    <button class="tab" data-tab="cupping">杯測紀錄</button>
+    <button class="tab" data-tab="data">常用資料／備份</button>
+  </nav>
+
+  <main>
+    <section id="brew" class="panel is-active">
+      <div class="panel-heading">
+        <div>
+          <p class="section-label">BREW CALCULATOR</p>
+          <h2>建立今日配方</h2>
+        </div>
+        <select id="brewPreset" aria-label="配方起點">
+          <option value="custom">自訂</option>
+          <option value="daily">日常平衡起點</option>
+          <option value="bright">明亮酸質起點</option>
+          <option value="balanced">平衡甜感起點</option>
+        </select>
+      </div>
+
+      <div class="grid two-col">
+        <form id="brewForm" class="card form-grid" autocomplete="off">
+          <div class="form-section full">
+            <div>
+              <p class="section-label">BEAN PROFILE</p>
+              <h3>咖啡豆資料</h3>
+            </div>
+            <label>套用已保存咖啡豆
+              <select id="beanProfileSelect"><option value="">不套用／新咖啡豆</option></select>
+            </label>
+          </div>
+
+          <label>國家／產地<input id="country" list="countryOptions" placeholder="例如 Ethiopia" /></label>
+          <label>咖啡豆／批次<input id="beanName" type="text" placeholder="例如 Guji Buku Sayisa" /></label>
+          <label>品種<input id="variety" list="varietyOptions" placeholder="例如 Heirloom / SL28" /></label>
+          <label>處理方法<input id="process" list="processOptions" placeholder="例如 Washed / Natural" /></label>
+          <label>烘焙商<input id="roaster" type="text" placeholder="例如本地烘焙商" /></label>
+          <label>烘焙日期<input id="roastDate" type="date" /></label>
+          <div class="full compact-actions">
+            <button id="saveBeanProfile" type="button">＋ 保存咖啡豆資料</button>
+            <small>下次選擇此咖啡豆，產地、品種、處理法及烘焙資料會自動填入。</small>
+          </div>
+
+          <div class="form-section full section-divider">
+            <div>
+              <p class="section-label">BREW VARIABLES</p>
+              <h3>沖煮參數</h3>
+            </div>
+          </div>
+          <label>咖啡豆（g）<input id="dose" type="number" min="1" max="200" step="0.1" value="16" /></label>
+          <label>粉水比例（1 : x）<input id="ratio" type="number" min="5" max="30" step="0.1" value="15.6" /></label>
+          <label>水溫（°C）<input id="temperature" type="number" min="70" max="100" step="1" value="93" /></label>
+          <label>悶蒸倍數<input id="bloomMultiplier" type="number" min="1" max="5" step="0.1" value="3" /></label>
+          <label>主注水段數<select id="pours"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+          <div class="grind-setting-control">
+            <label for="grindSetting">研磨刻度</label>
+            <div class="setting-input-row">
+              <button id="brewGrindMinus" class="setting-button" type="button" aria-label="研磨刻度減一級，調幼">−</button>
+              <input id="grindSetting" type="text" value="25 clicks" placeholder="例如 25 clicks" inputmode="decimal" />
+              <button id="brewGrindPlus" class="setting-button" type="button" aria-label="研磨刻度加一級，調粗">＋</button>
+            </div>
+            <input id="brewGrindRange" class="setting-range" type="range" aria-label="拖動手沖配方研磨刻度" />
+            <small id="brewGrindHelp" class="setting-help"></small>
+          </div>
+
+          <div class="form-section full section-divider">
+            <div>
+              <p class="section-label">EQUIPMENT PROFILE</p>
+              <h3>器材組合</h3>
+            </div>
+            <label>套用已保存器材
+              <select id="equipmentProfileSelect"><option value="">不套用／新器材組合</option></select>
+            </label>
+          </div>
+          <label>組合名稱<input id="equipmentProfileName" placeholder="例如：屋企 V01 組合" /></label>
+          <label>磨豆機<input id="grinder" list="grinderOptions" value="C40" placeholder="例如 C40" /></label>
+          <label>濾杯<input id="dripper" list="dripperOptions" value="Hario V01" placeholder="例如 Hario V01" /></label>
+          <label>濾紙<input id="filter" list="filterOptions" value="一般 V60 濾紙" placeholder="例如 CAFEC T-92" /></label>
+          <label>手沖壺<input id="kettle" list="kettleOptions" placeholder="例如 Brewista Artisan" /></label>
+          <label>電子磅／計時器<input id="scale" list="scaleOptions" placeholder="例如 Acaia Pearl" /></label>
+          <label class="full">其他器材<input id="otherEquipment" placeholder="例如 WDT、攪拌棒、溫度計、濾杯座…" /></label>
+          <div class="full compact-actions">
+            <button id="saveEquipmentProfile" type="button">＋ 保存器材組合</button>
+            <small>可保存磨豆機、濾杯、濾紙、手沖壺及電子磅。</small>
+          </div>
+
+          <label class="full">備註<textarea id="brewNotes" rows="3" placeholder="風味目標、注水手法、攪拌或 swirl…"></textarea></label>
+          <label class="checkbox-row full"><input id="rememberLastBrew" type="checkbox" checked /> 自動記住上一次使用的咖啡豆、參數與器材</label>
+        </form>
+
+        <article class="card result-card" aria-live="polite">
+          <p class="section-label">TODAY'S RECIPE</p>
+          <h3 id="recipeBeanTitle">今日手沖配方</h3>
+          <p id="recipeBeanMeta" class="result-description">尚未填寫咖啡豆資料</p>
+          <div class="hero-number"><span id="waterAmount">249.6</span><small>g 水</small></div>
+          <div class="result-meta">
+            <span id="ratioOutput">16g · 1:15.6</span>
+            <span id="temperatureOutput">93°C</span>
+          </div>
+          <ol id="pourPlan" class="pour-plan"></ol>
+          <div id="equipmentSummary" class="equipment-summary"></div>
+          <div class="action-row">
+            <button id="copyRecipe" class="primary" type="button">複製配方</button>
+            <button id="saveBrew" type="button">儲存沖煮紀錄</button>
+          </div>
+          <p class="microcopy">配方只作沖煮起點；請按咖啡豆、烘焙度、流速及味道微調。</p>
+        </article>
+      </div>
+
+      <div class="grid two-col feature-grid">
+        <section class="card timer-card" aria-labelledby="timerTitle">
+          <div class="card-title-row">
+            <div>
+              <p class="section-label">BREW TIMER</p>
+              <h3 id="timerTitle">手沖計時器</h3>
+            </div>
+            <label class="switch-row"><input id="timerAlerts" type="checkbox" checked /> 聲音及震動</label>
+          </div>
+          <div id="timerTime" class="timer-time" role="timer" aria-label="已用時間">0:00</div>
+          <div class="timer-status">
+            <div><small>目前階段</small><strong id="timerCurrentStage">準備開始</strong></div>
+            <div><small>目標累計水量</small><strong id="timerTargetWater">0g</strong></div>
+            <div><small>下一階段</small><strong id="timerNextStage">悶蒸 · 0:00</strong><span id="timerCountdown">尚未開始</span></div>
+          </div>
+          <div class="action-row timer-actions">
+            <button id="timerStart" class="primary" type="button">開始</button>
+            <button id="timerPause" type="button" hidden>暫停</button>
+            <button id="timerResume" class="primary" type="button" hidden>繼續</button>
+            <button id="timerReset" type="button">重設</button>
+          </div>
+          <ol id="timerPlan" class="timer-plan"></ol>
+          <p class="microcopy">預設悶蒸 45 秒、每段相隔 30 秒，最後預留 45 秒滴濾；時間是調整起點。</p>
+        </section>
+
+        <section class="card export-card" aria-labelledby="recipeCardTitle">
+          <div class="card-title-row">
+            <div>
+              <p class="section-label">RECIPE CARD</p>
+              <h3 id="recipeCardTitle">配方卡圖片</h3>
+            </div>
+            <label>格式
+              <select id="recipeCardFormat">
+                <option value="square">正方形 1:1</option>
+                <option value="portrait">直向手機 9:16</option>
+              </select>
+            </label>
+          </div>
+          <div class="recipe-card-preview">
+            <canvas id="recipeCardCanvas" width="1080" height="1080" aria-label="配方卡預覽"></canvas>
+          </div>
+          <div class="action-row">
+            <button id="downloadRecipeCard" class="primary" type="button">下載 PNG</button>
+            <button id="shareRecipeCard" type="button">系統分享</button>
+          </div>
+          <p id="shareSupportNote" class="microcopy">圖片只包括咖啡豆、器材及配方資料，不包括自由文字備註或個人資料。</p>
+        </section>
+      </div>
+
+      <section class="card history-card">
+        <div class="card-title-row"><h3>最近沖煮</h3><button class="text-button" data-clear="brewLogs">清除</button></div>
+        <div id="brewHistory" class="record-list empty-state">暫時未有紀錄。</div>
+      </section>
+    </section>
+
+    <section id="grind" class="panel">
+      <div class="panel-heading"><div><p class="section-label">BREW LOG</p><h2>記錄研磨、器材與味道結果</h2></div></div>
+      <form id="grindForm" class="card form-grid three-col" autocomplete="off">
+        <label class="span-two">套用已保存咖啡豆<select id="grindBeanProfile"><option value="">不套用／新咖啡豆</option></select></label>
+        <label>套用器材組合<select id="grindEquipmentProfile"><option value="">不套用／新器材組合</option></select></label>
+        <label>日期<input name="date" type="date" required /></label>
+        <label>國家／產地<input name="country" list="countryOptions" /></label>
+        <label>咖啡豆／批次<input name="bean" required placeholder="豆名／批次" /></label>
+        <label>品種<input name="variety" list="varietyOptions" /></label>
+        <label>處理方法<input name="process" list="processOptions" /></label>
+        <label>烘焙商<input name="roaster" /></label>
+        <label>磨豆機<input name="grinder" list="grinderOptions" value="C40" /></label>
+        <div class="grind-setting-control">
+          <label for="grindLogSetting">刻度</label>
+          <div class="setting-input-row">
+            <button id="logGrindMinus" class="setting-button" type="button" aria-label="沖煮紀錄研磨刻度減一級，調幼">−</button>
+            <input id="grindLogSetting" name="setting" required placeholder="25 clicks / 6.5" inputmode="decimal" />
+            <button id="logGrindPlus" class="setting-button" type="button" aria-label="沖煮紀錄研磨刻度加一級，調粗">＋</button>
+          </div>
+          <input id="logGrindRange" class="setting-range" type="range" aria-label="拖動沖煮紀錄研磨刻度" />
+          <small id="logGrindHelp" class="setting-help"></small>
+        </div>
+        <label>濾杯<input name="dripper" list="dripperOptions" /></label>
+        <label>濾紙<input name="filter" list="filterOptions" /></label>
+        <label>手沖壺<input name="kettle" list="kettleOptions" /></label>
+        <label>電子磅／計時器<input name="scale" list="scaleOptions" /></label>
+        <label>粉量（g）<input name="dose" type="number" step="0.1" /></label>
+        <label>水量（g）<input name="water" type="number" step="0.1" /></label>
+        <label>水溫（°C）<input name="temperature" type="number" /></label>
+        <label>總時間<input name="time" placeholder="2:35" /></label>
+        <label>整體評分（1–10）<input name="rating" type="number" min="1" max="10" step="0.5" /></label>
+        <label>酸質（0–10）<input name="acidity" type="number" min="0" max="10" step="0.5" /></label>
+        <label>甜感（0–10）<input name="sweetness" type="number" min="0" max="10" step="0.5" /></label>
+        <label>乾淨度（0–10）<input name="cleanCup" type="number" min="0" max="10" step="0.5" /></label>
+        <label class="span-two">味道結果<input name="result" placeholder="花香、檸檬、茶感；尾段略乾…" /></label>
+        <label class="full">其他器材／手法<input name="otherEquipment" placeholder="例如攪拌、swirl、濾杯座…" /></label>
+        <label class="full">下次調整<textarea name="next" rows="3" placeholder="例如粗 1 click、減少攪拌、提高水溫…"></textarea></label>
+        <div class="full action-row"><button class="primary" type="submit">加入紀錄</button><button type="reset">清空欄位</button></div>
+      </form>
+      <section class="card history-card"><div class="card-title-row"><h3>沖煮紀錄</h3><button class="text-button" data-clear="grindLogs">清除</button></div><div id="grindHistory" class="record-list empty-state">暫時未有紀錄。</div></section>
+    </section>
+
+    <section id="analysis" class="panel">
+      <div class="panel-heading">
+        <div><p class="section-label">BREW ANALYSIS</p><h2>同豆比較與風味趨勢</h2></div>
+        <label>選擇已保存咖啡豆
+          <select id="analysisBeanProfile"><option value="">請選擇咖啡豆</option></select>
+        </label>
+      </div>
+
+      <section class="card comparison-card">
+        <div class="card-title-row">
+          <div>
+            <h3>沖煮紀錄並排比較</h3>
+            <p class="card-intro">選擇同一款咖啡豆的 2–5 次紀錄。</p>
+          </div>
+          <button id="compareSelected" class="primary" type="button">比較已選紀錄</button>
+        </div>
+        <div id="comparisonLogPicker" class="comparison-picker empty-state">請先選擇已保存咖啡豆。</div>
+        <p id="comparisonMessage" class="form-message" aria-live="polite"></p>
+        <div id="comparisonTable" class="comparison-table-wrap"></div>
+      </section>
+
+      <section class="card trend-card history-card">
+        <div class="card-title-row trend-heading">
+          <div>
+            <h3>風味趨勢圖</h3>
+            <p class="card-intro">比較研磨刻度或總時間與四項感官評分的關係。</p>
+          </div>
+          <label>橫軸
+            <select id="trendXAxis">
+              <option value="setting">研磨刻度</option>
+              <option value="time">總時間</option>
+            </select>
+          </label>
+        </div>
+        <div class="chart-shell">
+          <canvas id="trendCanvas" width="1000" height="560" aria-label="風味趨勢散點圖"></canvas>
+          <div id="trendEmpty" class="chart-empty">請先選擇咖啡豆；紀錄須填寫刻度／時間及感官評分。</div>
+        </div>
+        <div id="trendLegend" class="chart-legend" aria-label="圖例"></div>
+        <div id="trendSummary" class="sr-only" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <section id="cupping" class="panel">
+      <div class="panel-heading"><div><p class="section-label">CUPPING LOG</p><h2>建立感官紀錄</h2></div></div>
+      <form id="cuppingForm" class="card form-grid three-col" autocomplete="off">
+        <label class="full">套用已保存咖啡豆<select id="cuppingBeanProfile"><option value="">不套用／新咖啡豆</option></select></label>
+        <label>日期<input name="date" type="date" required /></label>
+        <label>國家／產地<input name="country" list="countryOptions" /></label>
+        <label>樣本／咖啡豆<input name="bean" required /></label>
+        <label>品種<input name="variety" list="varietyOptions" /></label>
+        <label>處理方法<input name="process" list="processOptions" placeholder="Washed / Natural…" /></label>
+        <label>烘焙商<input name="roaster" /></label>
+        <label>烘焙日期<input name="roastDate" type="date" /></label>
+        <label>乾香／濕香<input name="fragrance" type="number" min="0" max="10" step="0.5" value="7" /></label>
+        <label>風味<input name="flavor" type="number" min="0" max="10" step="0.5" value="7" /></label>
+        <label>餘韻<input name="aftertaste" type="number" min="0" max="10" step="0.5" value="7" /></label>
+        <label>酸質<input name="acidity" type="number" min="0" max="10" step="0.5" value="7" /></label>
+        <label>醇厚度<input name="body" type="number" min="0" max="10" step="0.5" value="7" /></label>
+        <label>平衡<input name="balance" type="number" min="0" max="10" step="0.5" value="7" /></label>
+        <label>甜感<input name="sweetness" type="number" min="0" max="10" step="0.5" value="7" /></label>
+        <label>乾淨度<input name="cleanCup" type="number" min="0" max="10" step="0.5" value="7" /></label>
+        <label>整體<input name="overall" type="number" min="0" max="10" step="0.5" value="7" /></label>
+        <label class="full">風味描述<textarea name="descriptors" rows="3" placeholder="茉莉、佛手柑、白桃、紅茶…"></textarea></label>
+        <label class="full">其他筆記<textarea name="notes" rows="3"></textarea></label>
+        <div class="score-preview full"><span>參考總分</span><strong id="cuppingScore">63.0 / 90</strong><small>這是個人追蹤量表，並非官方認證評分表。</small></div>
+        <div class="full action-row"><button class="primary" type="submit">儲存杯測</button><button type="reset">重設</button></div>
+      </form>
+      <section class="card history-card"><div class="card-title-row"><h3>杯測紀錄</h3><button class="text-button" data-clear="cuppingLogs">清除</button></div><div id="cuppingHistory" class="record-list empty-state">暫時未有紀錄。</div></section>
+    </section>
+
+    <section id="data" class="panel">
+      <div class="panel-heading"><div><p class="section-label">SAVED PROFILES & DATA</p><h2>常用資料與備份</h2></div></div>
+      <div class="grid two-col profile-grid">
+        <article class="card">
+          <div class="card-title-row"><div><h3>已保存咖啡豆</h3><p class="card-intro">在手沖頁保存後，可在手沖、沖煮紀錄及杯測頁直接套用。</p></div></div>
+          <div id="beanProfileList" class="record-list empty-state">暫時未有咖啡豆資料。</div>
+        </article>
+        <article class="card">
+          <div class="card-title-row"><div><h3>已保存器材組合</h3><p class="card-intro">保存常用磨豆機、濾杯、濾紙、手沖壺及電子磅。</p></div></div>
+          <div id="equipmentProfileList" class="record-list empty-state">暫時未有器材組合。</div>
+        </article>
+      </div>
+      <div class="grid two-col data-grid">
+        <article class="card"><h3>匯出與備份</h3><p>下載 JSON 可完整備份紀錄、咖啡豆資料及器材組合；CSV 方便試算表整理。</p><div class="stack"><button id="exportJson" class="primary">下載完整 JSON</button><button id="exportBrewCsv">下載沖煮配方 CSV</button><button id="exportGrindCsv">下載味道紀錄 CSV</button><button id="exportCuppingCsv">下載杯測 CSV</button></div></article>
+        <article class="card"><h3>匯入與清除</h3><p>匯入只會讀取你選擇的 JSON 檔；不會上傳到伺服器。</p><div class="stack"><label class="file-button">選擇 JSON<input id="importJson" type="file" accept="application/json" /></label><button id="clearAll" class="danger">清除全部本機資料</button></div></article>
+      </div>
+      <article class="card privacy-card"><h3>私隱設計</h3><p>本工具沒有帳戶、資料庫、分析追蹤或雲端同步。紀錄、常用咖啡豆、器材組合與上次設定存於瀏覽器 localStorage；清除瀏覽器網站資料會一併刪除，因此請定期匯出備份。</p></article>
+    </section>
+  </main>
+
+  <datalist id="countryOptions">
+    <option value="Ethiopia"></option><option value="Kenya"></option><option value="Colombia"></option><option value="Panama"></option><option value="Costa Rica"></option><option value="Guatemala"></option><option value="Rwanda"></option><option value="Burundi"></option><option value="Brazil"></option><option value="Indonesia"></option><option value="Taiwan"></option>
+  </datalist>
+  <datalist id="varietyOptions">
+    <option value="Heirloom"></option><option value="SL28"></option><option value="SL34"></option><option value="Gesha"></option><option value="Caturra"></option><option value="Bourbon"></option><option value="Typica"></option><option value="74110"></option><option value="74112"></option><option value="Pink Bourbon"></option>
+  </datalist>
+  <datalist id="processOptions">
+    <option value="Washed"></option><option value="Natural"></option><option value="Honey"></option><option value="Anaerobic Natural"></option><option value="Anaerobic Washed"></option><option value="Carbonic Maceration"></option><option value="Wet Hulled"></option>
+  </datalist>
+  <datalist id="grinderOptions">
+    <option value="Comandante C40 MK4"></option><option value="C40"></option>
+    <option value="1Zpresso K-Ultra"></option><option value="1Zpresso ZP6 Special"></option><option value="1Zpresso X-Ultra"></option><option value="1Zpresso Q2"></option><option value="1Zpresso Q Air"></option>
+    <option value="KINGrinder K6"></option>
+    <option value="Fellow Ode Brew Grinder Gen 2"></option><option value="Fellow Opus 2"></option><option value="Fellow Opus"></option>
+    <option value="Baratza Encore ESP"></option><option value="Baratza Encore"></option><option value="Baratza Virtuoso+"></option>
+    <option value="TIMEMORE C2"></option><option value="TIMEMORE C3"></option><option value="TIMEMORE C3S"></option>
+    <option value="TIMEMORE Sculptor 064"></option><option value="TIMEMORE Sculptor 064S"></option><option value="TIMEMORE Sculptor 078"></option><option value="TIMEMORE Sculptor 078S"></option>
+    <option value="DF64 Gen 2"></option><option value="Mahlkönig EK43"></option><option value="Mahlkönig X54"></option>
+  </datalist>
+  <datalist id="dripperOptions">
+    <option value="Hario V60 01"></option><option value="Hario V60 02"></option><option value="Hario V60 03"></option>
+    <option value="Hario Switch 02"></option><option value="Hario Switch 03"></option><option value="Hario MUGEN"></option>
+    <option value="Kalita Wave 155"></option><option value="Kalita Wave 185"></option>
+    <option value="ORIGAMI Air S"></option><option value="ORIGAMI Air M"></option>
+    <option value="CAFEC Flower Dripper Deep 27"></option><option value="CAFEC Flower Dripper S"></option><option value="CAFEC Flower Dripper M"></option><option value="CAFEC Alpha"></option>
+    <option value="April Plastic Brewer"></option><option value="April Ceramic Brewer"></option><option value="April Glass Brewer"></option>
+    <option value="OREA V4 Narrow"></option><option value="OREA V4 Wide"></option><option value="Clever Dripper"></option>
+    <option value="TIMEMORE B75"></option><option value="TIMEMORE Crystal Eye"></option>
+  </datalist>
+  <datalist id="filterOptions">
+    <option value="一般 V60 濾紙"></option><option value="Hario V60 原廠濾紙 01"></option><option value="Hario V60 原廠濾紙 02"></option><option value="Hario V60 原廠濾紙 03"></option><option value="Hario V60 Meteo 01／02"></option>
+    <option value="CAFEC Abaca"></option><option value="CAFEC Abaca+"></option><option value="CAFEC T-90 Medium-Dark"></option><option value="CAFEC T-92 Light Roast"></option>
+    <option value="Kalita Wave Filter 155"></option><option value="Kalita Wave Filter 185"></option>
+    <option value="ORIGAMI Cone Filter S"></option><option value="ORIGAMI Cone Filter M"></option><option value="ORIGAMI Wave Filter S"></option><option value="ORIGAMI Wave Filter M"></option>
+    <option value="April Paper Filter Small"></option><option value="April Paper Filter Large"></option>
+    <option value="OREA O1 Wave Filter 155"></option><option value="OREA O1 Flat Filter 155"></option><option value="OREA V4 Wave Filter 185"></option><option value="OREA V4 Flat Filter 185"></option>
+    <option value="Melitta／通用 #4 濾紙"></option><option value="Sibarist FAST Cone 2"></option><option value="Sibarist FAST Flat"></option><option value="TIMEMORE B75 Wave Filter 155"></option>
+  </datalist>
+  <datalist id="kettleOptions"><option value="Fellow Stagg EKG"></option><option value="Brewista Artisan"></option><option value="Hario Buono"></option></datalist>
+  <datalist id="scaleOptions"><option value="Acaia Pearl"></option><option value="Acaia Lunar"></option><option value="Timemore Black Mirror"></option><option value="一般電子磅"></option></datalist>
+
+  <footer>Made for curious brewers · v0.3</footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
