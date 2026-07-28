@@ -1,5 +1,5 @@
-const CACHE = 'coffee-lab-v3-20260728-grind-controls';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './logic.js', './manifest.webmanifest', './assets/icon.svg'];
+const CACHE = 'coffee-lab-v3-20260728-ios-icon';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './logic.js', './manifest.webmanifest', './assets/icon.svg', './assets/apple-touch-icon.png'];
 self.addEventListener('install', (event) => event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS))));
 self.addEventListener('activate', (event) => event.waitUntil(
   Promise.all([
