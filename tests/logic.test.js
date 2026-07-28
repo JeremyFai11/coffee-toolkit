@@ -12,15 +12,23 @@ import {
   calculateWater,
   canvasToPngBlob,
   findComparableBrews,
+  findCuppingRecordsForBean,
   formatGrindSettingValue,
   getGrinderSettingConfig,
   getTimerState,
+  linkCuppingRecordsToProfiles,
   migrateData,
   parseDurationSeconds,
   rowsToCsv,
   settingNumberForGrinder,
   upsertProfile
 } from '../logic.js';
+import {
+  coffeeReferenceItems,
+  filterReferenceItems,
+  referenceCounts,
+  referenceSources
+} from '../reference-data.js';
 
 test('calculates water from dose and ratio', () => {
   assert.equal(calculateWater(16, 15.6), 249.6);
@@ -151,13 +159,61 @@ test('canvas PNG output requests an image/png blob', async () => {
   assert.equal(blob.type, 'image/png');
 });
 
-test('migrates legacy records and adds v3 local preferences', () => {
-  const migrated = migrateData({ brewLogs: [{ id: 'old' }], preferences: { rememberLastBrew: false } });
-  assert.equal(migrated.schemaVersion, 3);
+test('links cupping records to one unambiguous saved bean', () => {
+  const profiles = [
+    { id: 'bean-1', beanName: 'Guji', country: 'Ethiopia' },
+    { id: 'bean-2', beanName: 'Nyeri', country: 'Kenya' }
+  ];
+  const logs = [
+    { id: 'cup-1', bean: 'Guji', country: 'Ethiopia', date: '2026-07-01' },
+    { id: 'cup-2', beanProfileId: 'manual-link', bean: 'Guji', country: 'Ethiopia' }
+  ];
+  const linked = linkCuppingRecordsToProfiles(logs, profiles);
+  assert.equal(linked[0].beanProfileId, 'bean-1');
+  assert.equal(linked[1].beanProfileId, 'manual-link');
+  assert.deepEqual(findCuppingRecordsForBean(linked, profiles[0]).map((record) => record.id), ['cup-1']);
+});
+
+test('leaves ambiguous legacy cupping records unlinked', () => {
+  const profiles = [
+    { id: 'bean-1', beanName: 'Guji', country: 'Ethiopia' },
+    { id: 'bean-2', beanName: 'Guji', country: 'Ethiopia' }
+  ];
+  const [record] = linkCuppingRecordsToProfiles([{ id: 'cup-1', bean: 'Guji', country: 'Ethiopia' }], profiles);
+  assert.equal(record.beanProfileId, undefined);
+  assert.equal(findCuppingRecordsForBean([record], profiles[0]).length, 0);
+  assert.equal(findCuppingRecordsForBean([record], profiles[1]).length, 0);
+});
+
+test('migrates legacy records to v4 and links matching cupping data', () => {
+  const migrated = migrateData({
+    brewLogs: [{ id: 'old' }],
+    beanProfiles: [{ id: 'bean-1', beanName: 'Guji', country: 'Ethiopia' }],
+    cuppingLogs: [{ id: 'cup-1', bean: 'Guji', country: 'Ethiopia' }],
+    preferences: { rememberLastBrew: false }
+  });
+  assert.equal(migrated.schemaVersion, 4);
   assert.equal(migrated.brewLogs[0].id, 'old');
-  assert.deepEqual(migrated.beanProfiles, []);
+  assert.equal(migrated.cuppingLogs[0].beanProfileId, 'bean-1');
   assert.equal(migrated.preferences.rememberLastBrew, false);
   assert.equal(migrated.preferences.alertsEnabled, true);
+});
+
+test('reference library v1 meets coverage and source requirements', () => {
+  const counts = referenceCounts();
+  assert.ok(counts.origin >= 12);
+  assert.ok(counts.variety >= 20);
+  assert.ok(counts.process >= 10);
+  assert.equal(new Set(coffeeReferenceItems.map((item) => item.id)).size, coffeeReferenceItems.length);
+  assert.ok(coffeeReferenceItems.every((item) => item.title && item.description && item.tendencies.length));
+  assert.ok(coffeeReferenceItems.every((item) => item.sourceIds.every((sourceId) => referenceSources[sourceId])));
+});
+
+test('reference search supports Chinese, English and category filters', () => {
+  assert.ok(filterReferenceItems('Ethiopia').some((item) => item.id === 'origin-ethiopia'));
+  assert.ok(filterReferenceItems('水洗', 'process').some((item) => item.id === 'process-washed'));
+  assert.ok(filterReferenceItems('SL28', 'variety').some((item) => item.id === 'variety-sl28'));
+  assert.equal(filterReferenceItems('SL28', 'origin').some((item) => item.category === 'variety'), false);
 });
 
 test('CSV escapes commas and quotes', () => {

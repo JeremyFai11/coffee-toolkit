@@ -25,6 +25,7 @@
     <button class="tab is-active" data-tab="brew">手沖計算</button>
     <button class="tab" data-tab="grind">沖煮紀錄</button>
     <button class="tab" data-tab="analysis">比較／趨勢</button>
+    <button class="tab" data-tab="reference">咖啡參考庫</button>
     <button class="tab" data-tab="cupping">杯測紀錄</button>
     <button class="tab" data-tab="data">常用資料／備份</button>
   </nav>
@@ -273,10 +274,53 @@
       </section>
     </section>
 
+    <section id="reference" class="panel">
+      <div class="panel-heading reference-heading">
+        <div>
+          <p class="section-label">OFFLINE COFFEE REFERENCE</p>
+          <h2>咖啡參考庫</h2>
+          <p class="reference-lead">由產地、品種到處理方法，先了解背景，再用自己的杯測紀錄驗證。</p>
+        </div>
+        <span class="offline-badge">離線內置 · 無追蹤</span>
+      </div>
+
+      <section class="card reference-intro">
+        <div class="reference-stat-grid" aria-label="參考庫內容數量">
+          <div><strong id="referenceOriginCount">0</strong><span>個產地</span></div>
+          <div><strong id="referenceVarietyCount">0</strong><span>個品種／品種群</span></div>
+          <div><strong id="referenceProcessCount">0</strong><span>種處理方法</span></div>
+        </div>
+        <p id="referenceLibraryNote"></p>
+      </section>
+
+      <section class="card reference-toolbar" aria-label="搜尋咖啡參考資料">
+        <label class="reference-search">搜尋
+          <input id="referenceSearch" type="search" placeholder="例如 Ethiopia、SL28、水洗、花香…" autocomplete="off" />
+        </label>
+        <label>類別
+          <select id="referenceCategory">
+            <option value="all">全部</option>
+            <option value="origin">產地</option>
+            <option value="variety">品種</option>
+            <option value="process">處理法</option>
+          </select>
+        </label>
+      </section>
+
+      <p id="referenceResultSummary" class="reference-result-summary" aria-live="polite"></p>
+      <div id="referenceResults" class="reference-grid"></div>
+
+      <section class="card reference-sources">
+        <h3>資料來源與閱讀原則</h3>
+        <p>參考庫以可靠機構資料及原創繁體中文摘要整理，沒有複製官方風味輪圖像。外部來源只會在你按連結後開啟，App 不會在背景傳送紀錄。</p>
+        <div id="referenceSourceLinks" class="source-link-list"></div>
+      </section>
+    </section>
+
     <section id="cupping" class="panel">
       <div class="panel-heading"><div><p class="section-label">CUPPING LOG</p><h2>建立感官紀錄</h2></div></div>
       <form id="cuppingForm" class="card form-grid three-col" autocomplete="off">
-        <label class="full">套用已保存咖啡豆<select id="cuppingBeanProfile"><option value="">不套用／新咖啡豆</option></select></label>
+        <label class="full">連結已保存咖啡豆<select id="cuppingBeanProfile"><option value="">不連結／新咖啡豆</option></select><small>連結後可按同一款咖啡豆篩選杯測紀錄，並為日後個人風味整合保留關係。</small></label>
         <label>日期<input name="date" type="date" required /></label>
         <label>國家／產地<input name="country" list="countryOptions" /></label>
         <label>樣本／咖啡豆<input name="bean" required /></label>
@@ -298,7 +342,16 @@
         <div class="score-preview full"><span>參考總分</span><strong id="cuppingScore">63.0 / 90</strong><small>這是個人追蹤量表，並非官方認證評分表。</small></div>
         <div class="full action-row"><button class="primary" type="submit">儲存杯測</button><button type="reset">重設</button></div>
       </form>
-      <section class="card history-card"><div class="card-title-row"><h3>杯測紀錄</h3><button class="text-button" data-clear="cuppingLogs">清除</button></div><div id="cuppingHistory" class="record-list empty-state">暫時未有紀錄。</div></section>
+      <section class="card history-card">
+        <div class="card-title-row cupping-history-heading">
+          <div><h3>杯測紀錄</h3><p id="cuppingHistorySummary" class="card-intro">全部咖啡豆</p></div>
+          <div class="history-controls">
+            <label>篩選咖啡豆<select id="cuppingHistoryBeanFilter"><option value="">全部咖啡豆</option></select></label>
+            <button class="text-button" data-clear="cuppingLogs">清除</button>
+          </div>
+        </div>
+        <div id="cuppingHistory" class="record-list empty-state">暫時未有紀錄。</div>
+      </section>
     </section>
 
     <section id="data" class="panel">
@@ -317,7 +370,7 @@
         <article class="card"><h3>匯出與備份</h3><p>下載 JSON 可完整備份紀錄、咖啡豆資料及器材組合；CSV 方便試算表整理。</p><div class="stack"><button id="exportJson" class="primary">下載完整 JSON</button><button id="exportBrewCsv">下載沖煮配方 CSV</button><button id="exportGrindCsv">下載味道紀錄 CSV</button><button id="exportCuppingCsv">下載杯測 CSV</button></div></article>
         <article class="card"><h3>匯入與清除</h3><p>匯入只會讀取你選擇的 JSON 檔；不會上傳到伺服器。</p><div class="stack"><label class="file-button">選擇 JSON<input id="importJson" type="file" accept="application/json" /></label><button id="clearAll" class="danger">清除全部本機資料</button></div></article>
       </div>
-      <article class="card privacy-card"><h3>私隱設計</h3><p>本工具沒有帳戶、資料庫、分析追蹤或雲端同步。紀錄、常用咖啡豆、器材組合與上次設定存於瀏覽器 localStorage；清除瀏覽器網站資料會一併刪除，因此請定期匯出備份。</p></article>
+      <article class="card privacy-card"><h3>私隱設計</h3><p>本工具沒有帳戶、後端資料庫、分析追蹤或雲端同步。咖啡參考庫隨 App 離線提供；紀錄、常用咖啡豆、器材組合與上次設定存於瀏覽器 localStorage。清除瀏覽器網站資料會刪除個人紀錄，因此請定期匯出備份。</p></article>
     </section>
   </main>
 
@@ -362,7 +415,7 @@
   <datalist id="kettleOptions"><option value="Fellow Stagg EKG"></option><option value="Brewista Artisan"></option><option value="Hario Buono"></option></datalist>
   <datalist id="scaleOptions"><option value="Acaia Pearl"></option><option value="Acaia Lunar"></option><option value="Timemore Black Mirror"></option><option value="一般電子磅"></option></datalist>
 
-  <footer>Made for curious brewers · v0.3</footer>
+  <footer>Made for curious brewers · v0.4</footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -8,22 +8,32 @@ import {
   calculateCuppingTotal,
   canvasToPngBlob,
   findComparableBrews,
+  findCuppingRecordsForBean,
   formatDuration,
   formatGrindSettingValue,
   getGrinderSettingConfig,
   getTimerState,
+  linkCuppingRecordsToProfiles,
   migrateData,
   parseNumericSetting,
   rowsToCsv,
   settingNumberForGrinder,
   upsertProfile
 } from './logic.js';
+import {
+  coffeeOrigins,
+  coffeeProcesses,
+  coffeeVarieties,
+  filterReferenceItems,
+  referenceCounts,
+  referenceLibraryMeta,
+  referenceSources
+} from './reference-data.js';
 
-const STORAGE_KEY = 'coffeeLabDataV3';
-const PREVIOUS_STORAGE_KEY = 'coffeeLabDataV2';
-const LEGACY_STORAGE_KEY = 'coffeeLabDataV1';
+const STORAGE_KEY = 'coffeeLabDataV4';
+const PREVIOUS_STORAGE_KEYS = ['coffeeLabDataV3', 'coffeeLabDataV2', 'coffeeLabDataV1'];
 const defaultData = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   brewLogs: [],
   grindLogs: [],
   cuppingLogs: [],
@@ -39,7 +49,7 @@ const uuid = () => globalThis.crypto?.randomUUID?.() || `id-${Date.now()}-${Math
 
 function loadData() {
   try {
-    for (const key of [STORAGE_KEY, PREVIOUS_STORAGE_KEY, LEGACY_STORAGE_KEY]) {
+    for (const key of [STORAGE_KEY, ...PREVIOUS_STORAGE_KEYS]) {
       const saved = JSON.parse(localStorage.getItem(key));
       if (saved) return migrateData(saved);
     }
@@ -148,6 +158,66 @@ $$('.tab').forEach((button) => button.addEventListener('click', () => {
   $$('.panel').forEach((panel) => panel.classList.toggle('is-active', panel.id === button.dataset.tab));
 }));
 
+function extendDatalist(id, values = []) {
+  const datalist = document.getElementById(id);
+  const uniqueValues = new Set([
+    ...[...datalist.options].map((option) => option.value),
+    ...values.filter(Boolean)
+  ]);
+  datalist.innerHTML = [...uniqueValues].sort((a, b) => a.localeCompare(b, 'zh-Hant'))
+    .map((value) => `<option value="${escapeHtml(value)}"></option>`)
+    .join('');
+}
+
+function renderReferenceDatalists() {
+  extendDatalist('countryOptions', coffeeOrigins.map((item) => item.formValue));
+  extendDatalist('varietyOptions', coffeeVarieties.map((item) => item.formValue));
+  extendDatalist('processOptions', coffeeProcesses.map((item) => item.formValue));
+}
+
+function renderReferenceLibrary() {
+  const category = $('#referenceCategory').value;
+  const query = $('#referenceSearch').value;
+  const items = filterReferenceItems(query, category);
+  const counts = referenceCounts();
+  $('#referenceOriginCount').textContent = counts.origin;
+  $('#referenceVarietyCount').textContent = counts.variety;
+  $('#referenceProcessCount').textContent = counts.process;
+  $('#referenceLibraryNote').textContent = referenceLibraryMeta.note;
+  $('#referenceResultSummary').textContent = query || category !== 'all'
+    ? `找到 ${items.length} 項參考資料`
+    : `共 ${items.length} 項離線參考資料 · 更新日期 ${referenceLibraryMeta.updatedAt}`;
+
+  const root = $('#referenceResults');
+  if (!items.length) {
+    root.innerHTML = '<div class="card empty-state reference-empty">找不到相符資料。可嘗試國家英文名、品種、處理法或風味詞。</div>';
+  } else {
+    root.innerHTML = items.map((item) => {
+      const sourceLinks = item.sourceIds
+        .map((sourceId) => referenceSources[sourceId])
+        .filter(Boolean)
+        .map((source) => `<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.shortName)}</a>`)
+        .join('、');
+      return `<article class="card reference-card">
+        <span class="reference-type">${escapeHtml(item.categoryLabel)}</span>
+        <div><h3>${escapeHtml(item.title)}</h3><p class="reference-card-subtitle">${escapeHtml(item.subtitle)}</p></div>
+        <p class="reference-card-description">${escapeHtml(item.description)}</p>
+        <dl class="reference-facts">${item.facts.map((fact) => `<div><dt>${escapeHtml(fact.label)}</dt><dd>${escapeHtml(fact.value)}</dd></div>`).join('')}</dl>
+        <div><span class="sr-only">常見風味傾向：</span><div class="record-tags">${item.tendencies.map((tendency) => `<span>${escapeHtml(tendency)}</span>`).join('')}</div></div>
+        <p class="reference-caution"><strong>閱讀提示：</strong>${escapeHtml(item.caution)}</p>
+        <div class="reference-card-sources">參考：${sourceLinks}</div>
+      </article>`;
+    }).join('');
+  }
+
+  $('#referenceSourceLinks').innerHTML = Object.values(referenceSources)
+    .map((source) => `<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.name)}</a>`)
+    .join('');
+}
+
+$('#referenceSearch').addEventListener('input', renderReferenceLibrary);
+$('#referenceCategory').addEventListener('change', renderReferenceLibrary);
+
 const presetValues = {
   daily: { dose: 16, ratio: 15.6, temperature: 93, bloomMultiplier: 3, pours: 3, grinder: 'C40', grindSetting: '25 clicks', dripper: 'Hario V01', filter: '一般 V60 濾紙' },
   bright: { dose: 15, ratio: 16.7, temperature: 94, bloomMultiplier: 3, pours: 3, grinder: 'C40', grindSetting: '26 clicks', dripper: 'Hario V01', filter: 'CAFEC Abaca+' },
@@ -221,7 +291,9 @@ function populateSelect(select, profiles, placeholder, labelBuilder) {
   if (profiles.some((profile) => profile.id === selected)) select.value = selected;
 }
 function renderProfileSelectors() {
-  [$('#beanProfileSelect'), $('#grindBeanProfile'), $('#cuppingBeanProfile')].forEach((select) => populateSelect(select, data.beanProfiles, '不套用／新咖啡豆', beanProfileLabel));
+  [$('#beanProfileSelect'), $('#grindBeanProfile')].forEach((select) => populateSelect(select, data.beanProfiles, '不套用／新咖啡豆', beanProfileLabel));
+  populateSelect($('#cuppingBeanProfile'), data.beanProfiles, '不連結／新咖啡豆', beanProfileLabel);
+  populateSelect($('#cuppingHistoryBeanFilter'), data.beanProfiles, '全部咖啡豆', beanProfileLabel);
   populateSelect($('#analysisBeanProfile'), data.beanProfiles, '請選擇咖啡豆', beanProfileLabel);
   [$('#equipmentProfileSelect'), $('#grindEquipmentProfile')].forEach((select) => populateSelect(select, data.equipmentProfiles, '不套用／新器材組合', equipmentProfileLabel));
 }
@@ -276,9 +348,11 @@ $('#saveBeanProfile').addEventListener('click', () => {
     return;
   }
   data.beanProfiles = upsertProfile(data.beanProfiles, profile, ['beanName', 'country', 'roaster', 'roastDate']);
+  data.cuppingLogs = linkCuppingRecordsToProfiles(data.cuppingLogs, data.beanProfiles);
   saveData();
   renderProfileSelectors();
   renderProfiles();
+  renderCupping();
   const saved = data.beanProfiles.find((item) => item.beanName === profile.beanName && item.country === profile.country && item.roaster === profile.roaster && item.roastDate === profile.roastDate);
   if (saved) $('#beanProfileSelect').value = saved.id;
   flashButton($('#saveBeanProfile'), '已保存咖啡豆');
@@ -706,6 +780,7 @@ $('#cuppingForm').addEventListener('submit', (event) => {
   saveData(); renderAll(); form.reset();
   setTimeout(() => { form.elements.date.value = today(); updateCuppingScore(); }, 0);
 });
+$('#cuppingHistoryBeanFilter').addEventListener('change', renderCupping);
 
 let comparisonProfileId = '';
 let comparisonSelection = new Set();
@@ -894,9 +969,26 @@ function renderGrind() {
 }
 function renderCupping() {
   const root = $('#cuppingHistory');
-  if (!data.cuppingLogs.length) { root.className = 'record-list empty-state'; root.textContent = '暫時未有紀錄。'; return; }
+  const filterId = $('#cuppingHistoryBeanFilter').value;
+  const profile = findProfile(data.beanProfiles, filterId);
+  const records = profile ? findCuppingRecordsForBean(data.cuppingLogs, profile) : data.cuppingLogs;
+  const linkedCount = data.cuppingLogs.filter((record) => record.beanProfileId && findProfile(data.beanProfiles, record.beanProfileId)).length;
+  $('#cuppingHistorySummary').textContent = profile
+    ? `${beanProfileLabel(profile)} · ${records.length} 次杯測`
+    : `${data.cuppingLogs.length} 次杯測 · ${linkedCount} 次已連結咖啡豆`;
+  if (!records.length) {
+    root.className = 'record-list empty-state';
+    root.textContent = profile ? '這款咖啡豆暫時未有杯測紀錄。' : '暫時未有紀錄。';
+    return;
+  }
   root.className = 'record-list';
-  root.innerHTML = data.cuppingLogs.slice(0, 50).map((r) => `<article class="record"><div class="record-header"><div><strong>${escapeHtml(r.bean)}</strong><small>${escapeHtml(r.date)} · ${escapeHtml(joinPresent([r.country || r.origin, r.variety, r.process]))}</small></div><div class="record-score"><strong>${Number(r.total).toFixed(1)} / 90</strong><button class="text-button delete-record" data-type="cuppingLogs" data-id="${escapeHtml(r.id)}">刪除</button></div></div><div class="record-tags">${cuppingScoreFields.map((key) => `<span>${cuppingFieldLabels[key]}：${escapeHtml(r[key])}</span>`).join('')}</div>${r.descriptors ? `<p>${escapeHtml(r.descriptors)}</p>` : ''}</article>`).join('');
+  root.innerHTML = records.slice(0, 50).map((r) => {
+    const linkedProfile = findProfile(data.beanProfiles, r.beanProfileId);
+    const linkedNote = linkedProfile
+      ? `<div class="linked-record-note"><span class="linked-badge">已連結咖啡豆</span><small>${escapeHtml(beanProfileLabel(linkedProfile))}</small></div>`
+      : '';
+    return `<article class="record"><div class="record-header"><div><strong>${escapeHtml(r.bean)}</strong><small>${escapeHtml(r.date)} · ${escapeHtml(joinPresent([r.country || r.origin, r.variety, r.process]))}</small>${linkedNote}</div><div class="record-score"><strong>${Number(r.total).toFixed(1)} / 90</strong><button class="text-button delete-record" data-type="cuppingLogs" data-id="${escapeHtml(r.id)}">刪除</button></div></div><div class="record-tags">${cuppingScoreFields.map((key) => `<span>${cuppingFieldLabels[key]}：${escapeHtml(r[key])}</span>`).join('')}</div>${r.descriptors ? `<p>${escapeHtml(r.descriptors)}</p>` : ''}</article>`;
+  }).join('');
 }
 function renderProfiles() {
   const beanRoot = $('#beanProfileList');
@@ -905,7 +997,10 @@ function renderProfiles() {
     beanRoot.textContent = '暫時未有咖啡豆資料。';
   } else {
     beanRoot.className = 'record-list';
-    beanRoot.innerHTML = data.beanProfiles.map((profile) => `<article class="record compact-record"><div><strong>${escapeHtml(profile.beanName)}</strong><small>${escapeHtml(joinPresent([profile.country, profile.variety, profile.process, profile.roaster]))}</small></div><button class="text-button delete-profile" data-profile-type="beanProfiles" data-id="${escapeHtml(profile.id)}">刪除</button></article>`).join('');
+    beanRoot.innerHTML = data.beanProfiles.map((profile) => {
+      const cuppingCount = findCuppingRecordsForBean(data.cuppingLogs, profile).length;
+      return `<article class="record compact-record"><div><strong>${escapeHtml(profile.beanName)}</strong><small>${escapeHtml(joinPresent([profile.country, profile.variety, profile.process, profile.roaster]))}</small><div class="linked-record-note"><span class="linked-badge">${cuppingCount} 次杯測</span></div></div><button class="text-button delete-profile" data-profile-type="beanProfiles" data-id="${escapeHtml(profile.id)}">刪除</button></article>`;
+    }).join('');
   }
 
   const equipmentRoot = $('#equipmentProfileList');
@@ -924,6 +1019,7 @@ function renderAll() {
   renderProfiles();
   renderProfileSelectors();
   renderAnalysis();
+  renderReferenceLibrary();
 }
 
 document.addEventListener('click', (event) => {
@@ -936,6 +1032,13 @@ document.addEventListener('click', (event) => {
   const deleteProfile = event.target.closest('.delete-profile');
   if (deleteProfile) {
     const { profileType, id } = deleteProfile.dataset;
+    if (profileType === 'beanProfiles') {
+      data.cuppingLogs = data.cuppingLogs.map((record) => {
+        if (record.beanProfileId !== id) return record;
+        const { beanProfileId, ...unlinkedRecord } = record;
+        return unlinkedRecord;
+      });
+    }
     data[profileType] = data[profileType].filter((item) => item.id !== id);
     saveData(); renderAll();
   }
@@ -971,6 +1074,7 @@ $('#clearAll').addEventListener('click', () => {
 function initialize() {
   $('#rememberLastBrew').checked = Boolean(data.preferences.rememberLastBrew);
   $('#timerAlerts').checked = Boolean(data.preferences.alertsEnabled);
+  renderReferenceDatalists();
   renderProfileSelectors();
   if (data.preferences.rememberLastBrew && data.preferences.lastBrew) {
     applyBrewInput(data.preferences.lastBrew);

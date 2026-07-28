@@ -156,6 +156,24 @@ export function findComparableBrews(logs = [], profile = {}) {
     .sort((a, b) => String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || '')));
 }
 
+export function findCuppingRecordsForBean(logs = [], profile = {}) {
+  if (!Array.isArray(logs) || !profile?.id) return [];
+  return logs
+    .filter((log) => log?.beanProfileId === profile.id)
+    .sort((a, b) => String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || '')));
+}
+
+export function linkCuppingRecordsToProfiles(logs = [], profiles = []) {
+  const safeLogs = Array.isArray(logs) ? logs : [];
+  const safeProfiles = Array.isArray(profiles) ? profiles : [];
+  return safeLogs.map((log) => {
+    if (log?.beanProfileId) return log;
+    const matchingProfiles = safeProfiles.filter((profile) => matchesBeanProfile(log, profile));
+    if (matchingProfiles.length !== 1) return log;
+    return { ...log, beanProfileId: matchingProfiles[0].id };
+  });
+}
+
 const comparisonFields = [
   ['date', '日期'],
   ['grinder', '磨豆機'],
@@ -290,13 +308,18 @@ export function migrateData(raw = {}) {
   const preferences = safeRaw.preferences && typeof safeRaw.preferences === 'object'
     ? safeRaw.preferences
     : {};
+  const beanProfiles = Array.isArray(safeRaw.beanProfiles) ? safeRaw.beanProfiles : [];
+  const cuppingLogs = linkCuppingRecordsToProfiles(
+    Array.isArray(safeRaw.cuppingLogs) ? safeRaw.cuppingLogs : [],
+    beanProfiles
+  );
   return {
     ...safeRaw,
-    schemaVersion: 3,
+    schemaVersion: 4,
     brewLogs: Array.isArray(safeRaw.brewLogs) ? safeRaw.brewLogs : [],
     grindLogs: Array.isArray(safeRaw.grindLogs) ? safeRaw.grindLogs : [],
-    cuppingLogs: Array.isArray(safeRaw.cuppingLogs) ? safeRaw.cuppingLogs : [],
-    beanProfiles: Array.isArray(safeRaw.beanProfiles) ? safeRaw.beanProfiles : [],
+    cuppingLogs,
+    beanProfiles,
     equipmentProfiles: Array.isArray(safeRaw.equipmentProfiles) ? safeRaw.equipmentProfiles : [],
     preferences: {
       rememberLastBrew: preferences.rememberLastBrew !== false,
