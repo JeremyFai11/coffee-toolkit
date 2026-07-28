@@ -86,7 +86,7 @@
           <label>粉水比例（1 : x）<input id="ratio" type="number" min="5" max="30" step="0.1" value="15.6" /></label>
           <label>水溫（°C）<input id="temperature" type="number" min="70" max="100" step="1" value="93" /></label>
           <label>悶蒸倍數<input id="bloomMultiplier" type="number" min="1" max="5" step="0.1" value="3" /></label>
-          <label>主注水段數<select id="pours"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+          <label>主注水段數<select id="pours"><option value="1">1（一刀流）</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
           <div class="grind-setting-control">
             <label for="grindSetting">研磨刻度</label>
             <div class="setting-input-row">
@@ -474,7 +474,7 @@
   <datalist id="kettleOptions"><option value="Fellow Stagg EKG"></option><option value="Brewista Artisan"></option><option value="Hario Buono"></option></datalist>
   <datalist id="scaleOptions"><option value="Acaia Pearl"></option><option value="Acaia Lunar"></option><option value="Timemore Black Mirror"></option><option value="一般電子磅"></option></datalist>
 
-  <footer>Made for curious brewers · v0.4.2</footer>
+  <footer>Made for curious brewers · v0.4.3</footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>

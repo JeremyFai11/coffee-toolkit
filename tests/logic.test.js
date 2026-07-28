@@ -47,6 +47,16 @@ test('pour plan ends at total water', () => {
   assert.equal(plan.steps.length, 4);
 });
 
+test('one-pour mode keeps bloom then completes water in one main pour', () => {
+  const plan = buildPourPlan({ dose: 16, ratio: 15.6, bloomMultiplier: 3, pours: 1 });
+  assert.deepEqual(plan.steps.map((step) => step.label), ['悶蒸', '第 1 段注水']);
+  assert.equal(plan.steps[0].target, 48);
+  assert.equal(plan.steps[1].target, 249.6);
+  const schedule = buildTimerSchedule(plan);
+  assert.deepEqual(schedule.stages.map((stage) => stage.targetTime), ['0:00', '0:45']);
+  assert.equal(schedule.completionTime, '1:30');
+});
+
 test('timer schedule assigns bloom and pour target times', () => {
   const schedule = buildTimerSchedule({ dose: 16, ratio: 15.6, bloomMultiplier: 3, pours: 3 });
   assert.deepEqual(schedule.stages.map((stage) => stage.targetTime), ['0:00', '0:45', '1:15', '1:45']);

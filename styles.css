@@ -33,7 +33,7 @@ main { padding: 34px 0 80px; }
 .grid { display: grid; gap: 18px; }
 .two-col { grid-template-columns: 1.12fr .88fr; }
 .card { background: var(--surface); border: 1px solid rgba(222,216,206,.9); border-radius: 24px; padding: 22px; box-shadow: var(--shadow); backdrop-filter: blur(10px); }
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .form-grid.three-col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 label { display: grid; gap: 7px; color: var(--muted); font-size: .88rem; font-weight: 650; }
 input, select, textarea { width: 100%; border: 1px solid var(--line); color: var(--ink); background: rgba(255,255,255,.86); padding: 12px 13px; border-radius: 13px; outline: none; }
