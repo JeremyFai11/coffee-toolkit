@@ -1,0 +1,7 @@
+packages:
+  - "."
+
+# core-js only uses this lifecycle script for a post-install notice.
+# Coffee Lab does not need it, so mark it as reviewed and keep it blocked.
+allowBuilds:
+  core-js: false
