@@ -19,8 +19,26 @@ test('grinder, editable setting and accessible suggestion status are grouped tog
   assert.match(group, /id="grindSetting"/);
   assert.match(group, /id="applyGrindSuggestion"/);
   assert.match(group, /aria-live="polite"/);
+  assert.match(group, /按磨豆機建議起點/);
   assert.match(styles, /\.grind-pair\s*\{/);
   assert.match(styles, /@media \(max-width: 820px\)[\s\S]*?\.grind-pair\s*\{\s*grid-template-columns: 1fr;/);
+});
+
+test('grinder datalist covers mainstream hand and electric models without promising every model a setting', () => {
+  const options = indexHtml
+    .match(/<datalist id="grinderOptions">([\s\S]*?)<\/datalist>/)?.[1]
+    ?.match(/<option value="[^"]+"><\/option>/g) || [];
+  assert.equal(options.length >= 50, true);
+  [
+    '1Zpresso K-Ultra',
+    'Porlex Mini Grinder II',
+    'TIMEMORE Chestnut S3',
+    'Varia VS3 Gen 2',
+    'Acaia Orbit',
+    'Niche Duo Filter Burr',
+    'Kalita Nice Cut G',
+    '飛馬牌／Feima 600N'
+  ].forEach((model) => assert.match(indexHtml, new RegExp(`value="${model}"`)));
 });
 
 test('service-worker template is ready for the production build precache list', () => {

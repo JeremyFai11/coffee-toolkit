@@ -28,6 +28,8 @@ Build a privacy-first Traditional Chinese coffee toolkit for home brewers. Keep 
 
 ## Saved profile behavior
 - Treat coffee-bean profiles and equipment profiles as first-class local data.
+- Grinder identity and its scale system must take priority over bean metadata in grind recommendations. Changing to another grinder must never retain the previous grinder's numeric setting.
+- Unknown or calibration-unsafe grinders must not receive a guessed numeric recommendation, even when matching bean history exists.
 - Coffee profiles should support country/origin, bean or lot name, variety, processing method, roaster, and roast date.
 - Equipment profiles should support grinder, dripper, filter paper, kettle, scale/timer, and optional other equipment.
 - Preserve the opt-in "remember last brew" behavior and keep all remembered values on-device.

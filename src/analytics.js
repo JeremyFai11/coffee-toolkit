@@ -90,8 +90,47 @@ export function dripperCategory(value = '') {
 export function grinderCategory(value = '') {
   const name = String(value).trim().toLowerCase();
   if (!name) return 'not_set';
-  if (['c40', 'comandante', '1zpresso', 'kingrinder', 'timemore c2', 'timemore c3', 'q2', 'q air'].some((term) => name.includes(term))) return 'hand';
-  if (['fellow', 'baratza', 'sculptor', 'df64', 'ek43', 'x54'].some((term) => name.includes(term))) return 'electric';
+  if ([
+    'c40',
+    'comandante',
+    '1zpresso',
+    'kingrinder',
+    'timemore c2',
+    'timemore c3',
+    'chestnut',
+    'porlex',
+    'mini-slim',
+    'skerton',
+    'kinu',
+    'varia evo',
+    'mhw-3bomber',
+    'q2',
+    'q air'
+  ].some((term) => name.includes(term))) return 'hand';
+  if ([
+    'fellow',
+    'baratza',
+    'sculptor',
+    'df64',
+    'df83',
+    'ek43',
+    'x54',
+    'varia vs',
+    'acaia orbit',
+    'niche',
+    'breville',
+    'sage smart grinder',
+    'lagom',
+    'kalita',
+    'fuji royal',
+    'hario v60 electric',
+    'eureka',
+    'wilfa',
+    'feima',
+    'yang-chia',
+    '飛馬',
+    '楊家'
+  ].some((term) => name.includes(term))) return 'electric';
   return 'other';
 }
 

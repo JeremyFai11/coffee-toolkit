@@ -2,13 +2,13 @@
 
 Coffee Lab 是一個繁體中文、mobile-first、local-first 的咖啡沖煮記錄 PWA。完整咖啡豆、配方、沖煮、杯測及文字備註只保存在使用者的瀏覽器；封閉 Beta 只會在明確同意後傳送嚴格限制的匿名產品事件。
 
-目前版本：`0.5.2-beta.1`
+目前版本：`0.5.3-beta.1`
 
 ## 主要功能
 
 - 咖啡豆、烘焙程度、器材組合、手沖配方、沖煮味道及杯測紀錄
 - 1–5 段主注水、配方連動計時器、聲音及震動提示
-- 常用磨豆機及可修改研磨建議、−／＋ 按鈕與拖動刻度
+- 66 款港／台／日常見磨豆機選項、磨豆機優先的安全研磨建議、−／＋ 按鈕與拖動刻度
 - 同豆 2–5 次並排比較及原生 Canvas 風味趨勢
 - 正方形及 9:16 PNG 配方卡下載／系統分享
 - 咖啡參考庫（含香港、台灣、日本市售咖啡）、JSON 備份／遷移、CSV 匯出
@@ -54,6 +54,16 @@ pnpm preview
 `pnpm preview` 會用 production build 啟動本機預覽；PWA service worker 只在非 Vite development 模式註冊。
 
 `pnpm-workspace.yaml` 明確審核 dependency lifecycle scripts。`core-js` 的 post-install script 並非 App 運作所需，因此設定為不執行，避免 pnpm 11 在 Vercel 的非互動式 frozen install 因未審核 script 而停止。
+
+## 研磨建議安全規則
+
+- 先辨認磨豆機及其刻度系統，再查看同豆同磨豆機紀錄，最後才按烘焙度、處理法、粉量及注水段數作小幅微調。
+- 中文豆名、自訂豆名或未收錄咖啡豆不會阻止已支援磨豆機使用官方手沖起點。
+- 轉換磨豆機時會先清除上一部機的刻度；例如由 C40 轉到 K-Ultra，不會保留 `25 clicks`。
+- 沒有可靠刻度資料的磨豆機只可供選擇及手動記錄，不會顯示或套用數字建議。
+- C40 標準軸與 Red Clix、K-Ultra 與舊 K 系列、一般 TIMEMORE C 系列與 C3 ESP 分開辨認，避免相同品牌但不同刻度系統互相套用。
+
+目前有官方數字起點的新增型號包括 Porlex Mini／Tall II、Varia VS3、Acaia Orbit、Niche Zero／Duo Filter Burr 及 Breville／Sage Smart Grinder Pro；HARIO、Kalita、OPTION-O、Eureka、Wilfa、飛馬／楊家 600N 等型號已加入選項，但沒有足夠可靠或跨校正通用的數字時會明確不提供建議。
 
 ## 環境變數
 

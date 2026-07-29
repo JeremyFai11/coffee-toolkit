@@ -292,10 +292,46 @@ const grinderSources = {
   baratza: {
     label: 'Baratza 官方 V60 指南',
     url: 'https://www.baratza.com/en-us/blog/brew-guides/hario-v60-brew-guide'
+  },
+  porlex: {
+    label: 'Porlex 官方 Mini／Tall II 指南',
+    url: 'https://www.porlexgrinders.com/products/porlex-mini-grinder-ii'
+  },
+  varia: {
+    label: 'Varia 官方 VS3 資料',
+    url: 'https://www.variabrewing.com/products/varia-vs3-grinder'
+  },
+  acaia: {
+    label: 'Acaia Orbit 官方說明書',
+    url: 'https://cdn.acaia.co/web/2025_doc/manual/orbit/Orbit_MAN_AECF12001_EN.pdf'
+  },
+  niche: {
+    label: 'Niche 官方手沖指南',
+    url: 'https://www.nichecoffee.co.uk/blogs/exploring-coffee/pour-over-coffee-refined-simplicity-for-delicious-coffee-at-home'
+  },
+  breville: {
+    label: 'Breville Smart Grinder Pro 官方說明書',
+    url: 'https://www.breville.com/content/dam/breville/us/assets/miscellaneous/instruction-manual/coffee-grinders/BCG820-instruction-manual.pdf'
+  },
+  hario: {
+    label: 'HARIO 官方磨豆機調校資料',
+    url: 'https://global.hario.com/faq/grinder_3_en.pdf'
   }
 };
 
 const grinderSettingConfigs = [
+  {
+    id: 'comandante-c40-red-clix',
+    aliases: ['comandante c40 red clix', 'c40 red clix', 'red clix'],
+    min: 0,
+    max: 100,
+    step: 1,
+    defaultValue: 50,
+    precision: 0,
+    unit: 'clicks',
+    help: 'Red Clix 與標準軸刻度不同；請勿直接套用標準 C40 clicks',
+    source: grinderSources.comandante
+  },
   {
     id: 'comandante-c40',
     aliases: ['comandante c40', 'c40'],
@@ -311,7 +347,7 @@ const grinderSettingConfigs = [
   },
   {
     id: '1zpresso-k-ultra',
-    aliases: ['1zpresso k-ultra', 'k-ultra'],
+    aliases: ['1zpresso k-ultra', '1zpresso k ultra', 'k-ultra', 'k ultra'],
     min: 0,
     max: 12,
     step: 0.1,
@@ -324,7 +360,7 @@ const grinderSettingConfigs = [
   },
   {
     id: '1zpresso-zp6',
-    aliases: ['1zpresso zp6 special', 'zp6 special', 'zp6'],
+    aliases: ['1zpresso zp6 special', '1zpresso zp-6 special', 'zp6 special', 'zp-6 special', 'zp6'],
     min: 0,
     max: 9,
     step: 0.1,
@@ -337,7 +373,7 @@ const grinderSettingConfigs = [
   },
   {
     id: '1zpresso-x-ultra',
-    aliases: ['1zpresso x-ultra', 'x-ultra'],
+    aliases: ['1zpresso x-ultra', '1zpresso x ultra', 'x-ultra', 'x ultra'],
     min: 0,
     max: 10,
     step: 0.1,
@@ -356,6 +392,18 @@ const grinderSettingConfigs = [
     precision: 0,
     unit: 'clicks',
     help: '不同版本每圈格數不同，請由歸零點起計'
+  },
+  {
+    id: '1zpresso-k-series',
+    aliases: ['1zpresso k-max', '1zpresso k max', '1zpresso k-plus', '1zpresso k plus', '1zpresso k-pro', '1zpresso k pro', 'k-max', 'k-plus', 'k-pro'],
+    min: 0,
+    max: 12,
+    step: 0.1,
+    defaultValue: 7,
+    precision: 1,
+    unit: '',
+    help: 'K-Pro／K-Plus／K-Max 每圈 90 格；與 K-Ultra 每圈 100 格不同',
+    source: grinderSources.oneZpresso
   },
   {
     id: 'kingrinder-k6',
@@ -435,9 +483,113 @@ const grinderSettingConfigs = [
     pourOver: { min: 20, max: 26, base: 23 },
     source: grinderSources.baratza
   },
+  {
+    id: 'porlex-ii',
+    aliases: ['porlex mini grinder ii', 'porlex mini ii', 'porlex tall grinder ii', 'porlex tall ii'],
+    min: 0,
+    max: 24,
+    step: 1,
+    defaultValue: 10,
+    precision: 0,
+    unit: 'clicks',
+    help: '由完全鎖緊位置向粗方向起計；Mini II 與 Tall II 使用同代刻度',
+    pourOver: { min: 9, max: 11, base: 10 },
+    source: grinderSources.porlex
+  },
+  {
+    id: 'varia-vs3',
+    aliases: ['varia vs3 gen 2', 'varia vs3', 'vs3 gen 2'],
+    min: 0,
+    max: 12,
+    step: 0.1,
+    defaultValue: 9,
+    precision: 1,
+    unit: '',
+    help: '無段調整；官方以 Filter #9／#10 作示例，刀盤及零點會影響讀數',
+    pourOver: { min: 9, max: 10, base: 9.5 },
+    source: grinderSources.varia
+  },
+  {
+    id: 'acaia-orbit',
+    aliases: ['acaia orbit', 'orbit grinder'],
+    min: 0,
+    max: 12,
+    step: 0.1,
+    defaultValue: 7.5,
+    precision: 1,
+    unit: '',
+    help: '以刀盤接觸點為零點；官方 Manual pour over 為 +5 至 +10',
+    pourOver: { min: 5, max: 10, base: 7.5 },
+    source: grinderSources.acaia
+  },
+  {
+    id: 'niche-zero',
+    aliases: ['niche zero'],
+    min: 0,
+    max: 60,
+    step: 0.1,
+    defaultValue: 42.5,
+    precision: 1,
+    unit: '',
+    help: '無段刻度；官方手沖指南建議 35–50',
+    pourOver: { min: 35, max: 50, base: 42.5 },
+    source: grinderSources.niche
+  },
+  {
+    id: 'niche-duo-filter',
+    aliases: ['niche duo filter burr', 'niche duo filter', 'niche duo'],
+    min: 0,
+    max: 60,
+    step: 0.1,
+    defaultValue: 47.5,
+    precision: 1,
+    unit: '',
+    help: '以 Filter burr set 為準；官方手沖指南建議 40–55',
+    pourOver: { min: 40, max: 55, base: 47.5 },
+    source: grinderSources.niche
+  },
+  {
+    id: 'breville-smart-grinder-pro',
+    aliases: ['breville smart grinder pro', 'sage smart grinder pro', 'smart grinder pro', 'bcg820'],
+    min: 1,
+    max: 60,
+    step: 1,
+    defaultValue: 40,
+    precision: 0,
+    unit: '',
+    help: '官方紙濾／drip filter 區域為 31–48；上刀盤校正會影響結果',
+    pourOver: { min: 31, max: 48, base: 40 },
+    source: grinderSources.breville
+  },
+  {
+    id: 'hario-ceramic-slim',
+    aliases: ['hario ceramic coffee mill mini-slim plus', 'hario mini-slim plus', 'hario ceramic slim', 'hario mss-1', 'mss-1'],
+    min: 0,
+    max: 24,
+    step: 1,
+    defaultValue: 12,
+    precision: 0,
+    unit: 'clicks',
+    help: '官方只提供粒徑對照，未提供手沖專用起點；由鎖緊位置向粗方向起計',
+    source: grinderSources.hario
+  },
+  {
+    id: 'hario-v60-electric',
+    aliases: ['hario v60 electric grinder', 'hario evcg-8b', 'evcg-8b'],
+    min: 1,
+    max: 44,
+    step: 1,
+    defaultValue: 22,
+    precision: 0,
+    unit: '',
+    help: '共 44 段；官方沒有公開單一 V60 數字起點',
+    source: grinderSources.hario
+  },
   { id: 'timemore-sculptor-s', aliases: ['timemore sculptor 064s', 'timemore sculptor 078s', 'sculptor 064s', 'sculptor 078s'], min: 0, max: 18, step: 0.1, defaultValue: 8, precision: 1, unit: '', help: 'S 型號為無段微調；零點、刀盤及校正會影響讀數' },
   { id: 'timemore-sculptor', aliases: ['timemore sculptor 064', 'timemore sculptor 078', 'sculptor 064', 'sculptor 078'], min: 0, max: 18, step: 0.5, defaultValue: 8, precision: 1, unit: '', help: '手沖型號為 36 格；請按實際流速調校' },
-  { id: 'timemore-c-series', aliases: ['timemore c2', 'timemore c3', 'timemore c3s', 'chestnut c2', 'chestnut c3'], min: 0, max: 36, step: 1, defaultValue: 18, precision: 0, unit: 'clicks', help: '不同 C 系列版本的每圈格數或會不同，請由歸零點起計' },
+  { id: 'timemore-c-esp-series', aliases: ['timemore c3 esp pro', 'timemore c3 esp', 'chestnut c3 esp pro', 'chestnut c3 esp'], min: 0, max: 90, step: 1, defaultValue: 45, precision: 0, unit: 'clicks', help: 'ESP 刻度每圈 30 clicks；不可直接套用一般 C2／C3 clicks' },
+  { id: 'timemore-c-series', aliases: ['timemore c2', 'timemore c3', 'timemore c3s', 'chestnut c2', 'chestnut c3'], min: 0, max: 90, step: 1, defaultValue: 18, precision: 0, unit: 'clicks', help: '一般 C 系列多為每圈 12 clicks；請確認實際版本及由歸零點起計' },
+  { id: 'timemore-s3', aliases: ['timemore chestnut s3', 'timemore s3', 'chestnut s3'], min: 0, max: 10, step: 0.1, defaultValue: 5, precision: 1, unit: '', help: '外置刻度；官方未提供可跨版本通用的手沖起點' },
   { id: 'df64', aliases: ['df64 gen 2', 'df64'], min: 0, max: 100, step: 0.1, defaultValue: 60, precision: 1, unit: '', help: '無段刻度；零點、刀盤及校正會影響讀數' },
   { id: 'mahlkonig-ek43', aliases: ['mahlkönig ek43', 'mahlkonig ek43', 'ek43'], min: 0, max: 16, step: 0.1, defaultValue: 9, precision: 1, unit: '', help: '無段刻度；零點、刀盤及校正會影響讀數' },
   { id: 'mahlkonig-x54', aliases: ['mahlkönig x54', 'mahlkonig x54', 'x54'], min: 1, max: 35, step: 1, defaultValue: 25, precision: 0, unit: '', help: '校正位置會影響機身讀數，請以實際流速為準' }
@@ -446,11 +598,25 @@ const grinderSettingConfigs = [
 export function getGrinderSettingConfig(grinder = '') {
   const name = normalizeProfileValue(grinder);
   if (!name) return null;
-  const config = grinderSettingConfigs.find((item) => item.aliases.some((alias) => name.includes(alias)));
-  if (!config) return null;
-  const publicConfig = { ...config };
+  const match = grinderSettingConfigs
+    .flatMap((config) => config.aliases.map((alias) => ({ config, alias: normalizeProfileValue(alias) })))
+    .filter(({ alias }) => name === alias || name.includes(alias))
+    .sort((a, b) => b.alias.length - a.alias.length)[0];
+  if (!match) return null;
+  const publicConfig = { ...match.config };
   delete publicConfig.aliases;
   return publicConfig;
+}
+
+export function grinderSettingIdentity(grinder = '') {
+  const config = getGrinderSettingConfig(grinder);
+  const name = normalizeProfileValue(grinder);
+  return config?.id || (name ? `unsupported:${name}` : 'empty');
+}
+
+export function defaultGrindSettingForGrinder(grinder = '') {
+  const config = getGrinderSettingConfig(grinder);
+  return config ? formatGrindSettingValue(config.defaultValue, grinder) : '';
 }
 
 export function settingNumberForGrinder(value, grinder = '') {
@@ -571,6 +737,23 @@ function grindHeuristic(recipe = {}) {
 
 export function suggestGrindSetting(grinder = '', recipe = {}, history = []) {
   const config = getGrinderSettingConfig(grinder);
+
+  if (!config) {
+    return {
+      available: false,
+      setting: null,
+      formatted: '',
+      range: null,
+      basis: 'unsupported-grinder',
+      reasons: [
+        grinder
+          ? '未有這款磨豆機的可靠刻度資料，因此不提供數字建議，亦不會沿用上一部磨豆機的刻度。'
+          : '請先選擇磨豆機；未辨認型號前不會提供或沿用任何刻度建議。'
+      ],
+      source: null
+    };
+  }
+
   const personal = findBestRatedGrindHistory(history, recipe, grinder, config);
 
   if (personal) {
@@ -591,18 +774,6 @@ export function suggestGrindSetting(grinder = '', recipe = {}, history = []) {
       range,
       basis: 'personal-history',
       reasons: [`同豆同磨豆機最高評分紀錄：${personal.rating} / 10${personal.record.date ? `（${personal.record.date}）` : ''}`],
-      source: null
-    };
-  }
-
-  if (!config) {
-    return {
-      available: false,
-      setting: null,
-      formatted: '',
-      range: null,
-      basis: 'unsupported',
-      reasons: ['未有這款磨豆機的可靠刻度資料；仍可直接輸入及用 −／＋ 微調。'],
       source: null
     };
   }

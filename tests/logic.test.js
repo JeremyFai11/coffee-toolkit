@@ -13,11 +13,13 @@ import {
   calculateCuppingTotal,
   calculateWater,
   canvasToPngBlob,
+  defaultGrindSettingForGrinder,
   findComparableBrews,
   findCuppingRecordsForBean,
   formatGrindSettingValue,
   getGrinderSettingConfig,
   getTimerState,
+  grinderSettingIdentity,
   linkCuppingRecordsToProfiles,
   migrateData,
   parseDurationSeconds,
@@ -174,12 +176,27 @@ test('trend series parses grind setting and total time', () => {
 
 test('uses grinder-specific ranges and steps for grind setting controls', () => {
   assert.equal(getGrinderSettingConfig('1Zpresso K-Ultra').step, 0.1);
+  assert.equal(getGrinderSettingConfig('1Zpresso K Ultra').id, '1zpresso-k-ultra');
   assert.equal(getGrinderSettingConfig('Fellow Ode Brew Grinder Gen 2').max, 11);
   assert.equal(getGrinderSettingConfig('Baratza Encore ESP').step, 1);
   assert.equal(getGrinderSettingConfig('Baratza Encore ESP').id, 'baratza-encore-esp');
   assert.equal(getGrinderSettingConfig('Baratza Encore').id, 'baratza-encore');
   assert.equal(getGrinderSettingConfig('Baratza Virtuoso+').id, 'baratza-virtuoso-plus');
+  assert.equal(getGrinderSettingConfig('Comandante C40 Red Clix').id, 'comandante-c40-red-clix');
+  assert.equal(getGrinderSettingConfig('TIMEMORE C3 ESP Pro').id, 'timemore-c-esp-series');
+  assert.equal(getGrinderSettingConfig('Porlex Mini Grinder II').id, 'porlex-ii');
+  assert.equal(getGrinderSettingConfig('Varia VS3 Gen 2').id, 'varia-vs3');
+  assert.equal(getGrinderSettingConfig('Acaia Orbit').id, 'acaia-orbit');
+  assert.equal(getGrinderSettingConfig('Niche Duo Filter Burr').id, 'niche-duo-filter');
+  assert.equal(getGrinderSettingConfig('Breville Smart Grinder Pro').id, 'breville-smart-grinder-pro');
   assert.equal(getGrinderSettingConfig('自訂磨豆機'), null);
+});
+
+test('changing grinder identity resets stale settings before bean adjustments', () => {
+  assert.notEqual(grinderSettingIdentity('C40'), grinderSettingIdentity('1Zpresso K-Ultra'));
+  assert.equal(defaultGrindSettingForGrinder('1Zpresso K-Ultra'), '8.5');
+  assert.equal(defaultGrindSettingForGrinder('未收錄磨豆機'), '');
+  assert.equal(grinderSettingIdentity('C40'), grinderSettingIdentity('Comandante C40 MK4'));
 });
 
 test('grind setting plus and minus preserve the grinder unit', () => {
@@ -211,6 +228,36 @@ test('suggests a manufacturer pour-over starting point with small bean adjustmen
   assert.equal(lightOnePour.setting >= 18, true);
   assert.match(lightOnePour.reasons.join(' '), /極淺焙/);
   assert.match(lightOnePour.reasons.join(' '), /一刀流/);
+});
+
+test('grinder recommendation remains primary when a Chinese bean is not in the library', () => {
+  const suggestion = suggestGrindSetting('1Zpresso K-Ultra', {
+    beanName: '自家中文豆名',
+    country: '未收錄產區',
+    roastLevel: '',
+    process: '',
+    dose: 16,
+    pours: 2
+  }, [
+    { bean: '自家中文豆名', grinder: 'C40', setting: '25 clicks', rating: '9' }
+  ]);
+
+  assert.equal(suggestion.available, true);
+  assert.equal(suggestion.basis, 'manufacturer-start');
+  assert.equal(suggestion.formatted, '8.5');
+});
+
+test('an unknown grinder never receives a numeric suggestion even with matching bean history', () => {
+  const suggestion = suggestGrindSetting('未收錄磨豆機', {
+    beanName: '自家中文豆名'
+  }, [
+    { bean: '自家中文豆名', grinder: '未收錄磨豆機', setting: '25 clicks', rating: '9.5' }
+  ]);
+
+  assert.equal(suggestion.available, false);
+  assert.equal(suggestion.basis, 'unsupported-grinder');
+  assert.equal(suggestion.formatted, '');
+  assert.match(suggestion.reasons[0], /不會沿用上一部磨豆機/);
 });
 
 test('prefers the best-rated same-bean record for the selected grinder', () => {

@@ -9,12 +9,14 @@ import {
   buildTrendSeries,
   calculateCuppingTotal,
   canvasToPngBlob,
+  defaultGrindSettingForGrinder,
   findComparableBrews,
   findCuppingRecordsForBean,
   formatDuration,
   formatGrindSettingValue,
   getGrinderSettingConfig,
   getTimerState,
+  grinderSettingIdentity,
   linkCuppingRecordsToProfiles,
   migrateData,
   parseNumericSetting,
@@ -297,11 +299,9 @@ function setupGrindSettingControl({ grinder, input, range, minus, plus, help }) 
   let lastConfigSignature = '';
   function sync(normalizeForNewGrinder = false) {
     const config = getGrinderSettingConfig(grinder.value);
-    const configSignature = config ? `${config.min}|${config.max}|${config.step}|${config.unit}` : '';
-    if (normalizeForNewGrinder && config && configSignature !== lastConfigSignature) {
-      const raw = parseNumericSetting(input.value);
-      const startingValue = raw === null || raw < config.min || raw > config.max ? config.defaultValue : raw;
-      input.value = formatGrindSettingValue(startingValue, grinder.value);
+    const configSignature = grinderSettingIdentity(grinder.value);
+    if (normalizeForNewGrinder && configSignature !== lastConfigSignature) {
+      input.value = defaultGrindSettingForGrinder(grinder.value);
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     lastConfigSignature = configSignature;
@@ -455,7 +455,7 @@ $('#brewPreset').addEventListener('change', (event) => {
   Object.entries(preset).forEach(([id, value]) => setElementValue(document.getElementById(id), value));
   brewGrindControl.sync();
   grindSuggestionManual = true;
-  lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
+  lastSuggestionGrinderKey = grinderSuggestionKey($('#grinder').value);
   renderGrindSuggestion();
   updateRecipe();
   scheduleRememberLastBrew();
@@ -500,8 +500,12 @@ function getBrewInput() {
 
 let grindSuggestionManual = false;
 let applyingGrindSuggestion = false;
-let lastSuggestionGrinderId = '';
+let lastSuggestionGrinderKey = '';
 let currentGrindSuggestion = null;
+
+function grinderSuggestionKey(grinder = '') {
+  return grinderSettingIdentity(grinder);
+}
 
 function applySuggestedGrindSetting(suggestion = currentGrindSuggestion) {
   if (!suggestion?.available) return;
@@ -538,7 +542,9 @@ function renderGrindSuggestion({ autoApply = false } = {}) {
 
   root.classList.toggle('is-manual', grindSuggestionManual && suggestion.available);
   root.classList.toggle('is-unavailable', !suggestion.available);
-  value.textContent = suggestion.available ? suggestion.formatted : '保留手動設定';
+  value.textContent = suggestion.available
+    ? suggestion.formatted
+    : suggestion.basis === 'calibration-sensitive' ? '未提供通用起點' : '未提供建議';
   reason.textContent = `${grindSuggestionManual && suggestion.available ? '已保留你自行調整的刻度。' : ''}${suggestion.reasons.join('；')}`;
   button.hidden = !suggestion.available;
   button.textContent = grindSuggestionManual ? '套用建議' : '重新套用';
@@ -562,11 +568,10 @@ function renderGrindSuggestion({ autoApply = false } = {}) {
 }
 
 function handleSuggestedGrinderChange() {
-  const config = getGrinderSettingConfig($('#grinder').value);
-  const nextId = config?.id || '';
-  const changedModel = Boolean(nextId && nextId !== lastSuggestionGrinderId);
+  const nextKey = grinderSuggestionKey($('#grinder').value);
+  const changedModel = nextKey !== lastSuggestionGrinderKey;
   if (changedModel) grindSuggestionManual = false;
-  lastSuggestionGrinderId = nextId;
+  lastSuggestionGrinderKey = nextKey;
   renderGrindSuggestion({ autoApply: changedModel });
 }
 
@@ -629,7 +634,7 @@ function applyEquipmentProfileToBrew(profile) {
   if (!profile) return;
   applyBrewInput(profile);
   grindSuggestionManual = false;
-  lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
+  lastSuggestionGrinderKey = grinderSuggestionKey($('#grinder').value);
   renderGrindSuggestion({ autoApply: true });
   updateRecipe();
   scheduleRememberLastBrew();
@@ -1505,7 +1510,7 @@ document.addEventListener('click', (event) => {
       applyBrewInput(recipe);
       $('#beanProfileSelect').value = recipe.beanProfileId || '';
       grindSuggestionManual = true;
-      lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
+      lastSuggestionGrinderKey = grinderSuggestionKey($('#grinder').value);
       renderGrindSuggestion();
       updateRecipe();
       scheduleRememberLastBrew();
@@ -1569,7 +1574,7 @@ $('#importJson').addEventListener('change', async (event) => {
     if (restoredLastBrew) applyBrewInput(data.preferences.lastBrew);
     $('#rememberLastBrew').checked = Boolean(data.preferences.rememberLastBrew);
     grindSuggestionManual = restoredLastBrew;
-    lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
+    lastSuggestionGrinderKey = grinderSuggestionKey($('#grinder').value);
     renderGrindSuggestion({ autoApply: !restoredLastBrew });
     updateRecipe(); updateCuppingScore();
     analytics.capture('data_imported', { data_type: 'full_backup' });
@@ -1597,7 +1602,7 @@ function initialize() {
   renderAll();
   syncGrindControls();
   grindSuggestionManual = restoredLastBrew;
-  lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
+  lastSuggestionGrinderKey = grinderSuggestionKey($('#grinder').value);
   renderGrindSuggestion({ autoApply: !restoredLastBrew });
   updateRecipe();
   updateCuppingScore();
