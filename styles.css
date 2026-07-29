@@ -38,6 +38,11 @@ main { padding: 34px 0 80px; }
 .form-grid.three-col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 label { display: grid; gap: 7px; color: var(--muted); font-size: .88rem; font-weight: 650; }
 input, select, textarea { width: 100%; border: 1px solid var(--line); color: var(--ink); background: rgba(255,255,255,.86); padding: 12px 13px; border-radius: 13px; outline: none; }
+#brewForm > label > input:not([type="checkbox"]),
+#brewForm > label > select,
+#brewForm .grind-pair > label > input,
+#brewForm .setting-input-row > input,
+#brewForm .setting-input-row > button { height: 52px; }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(104,76,53,.1); }
 textarea { resize: vertical; }
 .full { grid-column: 1 / -1; }
@@ -335,6 +340,7 @@ button:disabled { cursor: not-allowed; opacity: .5; transform: none; }
 .beta-dialog p { color: var(--muted); margin: 0; }
 .consent-list, .beta-settings-form { display: grid; gap: 11px; }
 .consent-choice {
+  display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: 11px;
@@ -349,6 +355,18 @@ button:disabled { cursor: not-allowed; opacity: .5; transform: none; }
 .consent-choice span { display: grid; gap: 4px; }
 .consent-choice small { color: var(--muted); font-weight: 500; line-height: 1.45; }
 .consent-choice.is-required { background: #eee8df; cursor: default; }
+.consent-choice.is-disabled { background: #f1eee8; cursor: default; }
+.consent-status-icon {
+  display: grid !important;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-weight: 850;
+}
 .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; flex-wrap: wrap; margin-top: 3px; }
 .compact-dialog { width: min(520px, calc(100% - 28px)); }
 .satisfaction-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }

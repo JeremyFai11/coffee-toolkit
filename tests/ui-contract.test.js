@@ -34,11 +34,19 @@ test('Beta privacy, feedback and developer controls have stable unique hooks', (
     'betaConsentDialog',
     'betaConsentForm',
     'settingsAnalyticsConsent',
-    'settingsReplayConsent',
-    'settingsBrewDataConsent',
+    'settingsCollectionLimits',
+    'consentCollectionLimits',
     'openFeedback',
     'feedbackDialog',
     'satisfactionDialog',
     'betaDeveloperPanel'
   ].forEach((id) => assert.match(indexHtml, new RegExp(`id="${id}"`)));
+});
+
+test('main pour count uses the same fixed field height as the other brew controls', () => {
+  assert.match(indexHtml, /<label>主注水段數<select id="pours">/);
+  assert.match(
+    styles,
+    /#brewForm > label > input:not\(\[type="checkbox"\]\),[\s\S]*?#brewForm > label > select,[\s\S]*?\{\s*height:\s*52px;\s*\}/
+  );
 });

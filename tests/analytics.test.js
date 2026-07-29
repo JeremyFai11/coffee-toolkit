@@ -42,12 +42,31 @@ test('the strict property allowlist removes personal and free-text data', () => 
     tasting_notes: '莓果和焦糖',
     recipe: { coffee: 16, water: 250 },
     exact_temperature: 93,
-    custom_text: 'private'
+    custom_text: 'private',
+    form_data: 'input contents',
+    $current_url: 'https://coffee.example/brew?bean=secret',
+    url_query: 'bean=secret',
+    request_body: '{"token":"secret"}',
+    response_body: '{"record":"private"}',
+    api_content: 'private payload'
   });
 
   assert.equal(safe.dripper_category, 'conical');
   assert.equal(safe.completion_time_range, '2_to_3m');
-  ['name', 'email', 'tasting_notes', 'recipe', 'exact_temperature', 'custom_text']
+  [
+    'name',
+    'email',
+    'tasting_notes',
+    'recipe',
+    'exact_temperature',
+    'custom_text',
+    'form_data',
+    '$current_url',
+    'url_query',
+    'request_body',
+    'response_body',
+    'api_content'
+  ]
     .forEach((key) => assert.equal(Object.hasOwn(safe, key), false));
 });
 
@@ -69,7 +88,7 @@ test('PostHog is never loaded in a disabled environment', async () => {
   assert.equal(service.capture('app_opened'), false);
 });
 
-test('analytics starts only after consent and replay stays separately controlled', async () => {
+test('only allowlisted anonymous events start and Session Replay stays hard-disabled', async () => {
   const storage = memoryStorage();
   const mock = makeSdk();
   const service = new AnalyticsService({
@@ -90,7 +109,40 @@ test('analytics starts only after consent and replay stays separately controlled
   assert.equal(config.disable_session_recording, true);
   assert.equal(config.session_recording.maskAllInputs, true);
   assert.equal(config.session_recording.maskTextSelector, '*');
+  assert.equal(config.mask_all_text, true);
+  assert.equal(config.mask_all_element_attributes, true);
   assert.equal(mock.calls.some(([name]) => name === 'replay_start'), false);
+
+  const filtered = config.before_send({
+    event: 'app_opened',
+    properties: {
+      device_category: 'mobile',
+      $current_url: 'https://coffee.example/brew?bean=secret',
+      $referrer: 'https://search.example/?q=private',
+      form_data: 'private',
+      api_content: 'private'
+    }
+  });
+  assert.equal(filtered.event, 'app_opened');
+  assert.equal(filtered.properties.device_category, 'mobile');
+  ['$current_url', '$referrer', 'form_data', 'api_content']
+    .forEach((key) => assert.equal(Object.hasOwn(filtered.properties, key), false));
+  assert.equal(config.before_send({ event: '$snapshot', properties: {} }), null);
+  assert.equal(config.before_send({ event: '$pageview', properties: {} }), null);
+
+  const replayRequest = config.session_recording.maskCapturedNetworkRequestFn({
+    name: 'https://api.example.test/records?token=secret',
+    body: { token: 'secret' },
+    requestHeaders: { authorization: 'secret' },
+    responseBody: { private: true },
+    responseHeaders: { 'x-secret': 'yes' }
+  });
+  assert.equal(replayRequest.name, 'https://api.example.test/records');
+  assert.equal(replayRequest.body, undefined);
+  assert.deepEqual(replayRequest.requestHeaders, {});
+  assert.equal(replayRequest.responseBody, undefined);
+  assert.deepEqual(replayRequest.responseHeaders, {});
+
   assert.equal(service.capture('app_opened', { email: 'never@example.com' }), true);
   const capture = mock.calls.find(([name]) => name === 'capture');
   assert.equal(Object.hasOwn(capture[2], 'email'), false);
@@ -98,10 +150,12 @@ test('analytics starts only after consent and replay stays separately controlled
   const replayConsent = saveConsent({
     analytics: false,
     sessionReplay: true,
-    brewDataSharing: false
+    brewDataSharing: true
   }, storage);
-  assert.equal(await service.configure(replayConsent), true);
-  assert.equal(mock.calls.some(([name]) => name === 'replay_start'), true);
+  assert.equal(await service.configure(replayConsent), false);
+  assert.equal(service.getStatus().sessionReplay, false);
+  assert.equal(service.getStatus().brewDataSharing, false);
+  assert.equal(mock.calls.some(([name]) => name === 'replay_start'), false);
   assert.equal(service.capture('app_opened'), false);
 });
 

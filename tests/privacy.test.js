@@ -29,17 +29,17 @@ test('all optional data collection is off by default', () => {
   });
 });
 
-test('analytics, replay and brew sharing are independent choices', () => {
+test('only anonymous product analytics can be enabled in the initial Beta', () => {
   const storage = memoryStorage();
   const saved = saveConsent({
     analytics: true,
-    sessionReplay: false,
+    sessionReplay: true,
     brewDataSharing: true
   }, storage, new Date('2026-07-29T00:00:00.000Z'));
 
   assert.equal(saved.analytics, true);
   assert.equal(saved.sessionReplay, false);
-  assert.equal(saved.brewDataSharing, true);
+  assert.equal(saved.brewDataSharing, false);
   assert.equal(saved.necessaryStorage, true);
   assert.equal(saved.completed, true);
   assert.deepEqual(loadConsent(storage), saved);

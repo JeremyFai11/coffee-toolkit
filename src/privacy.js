@@ -1,5 +1,7 @@
 export const CONSENT_VERSION = 'beta-consent-v1';
 export const CONSENT_STORAGE_KEY = 'coffeeLabBetaConsentV1';
+export const SESSION_REPLAY_ENABLED = false;
+export const BREW_DATA_SHARING_ENABLED = false;
 
 /**
  * @typedef {Object} BetaConsent
@@ -42,8 +44,8 @@ export function normalizeConsent(raw) {
   return {
     necessaryStorage: true,
     analytics: sameVersion && value.analytics === true,
-    sessionReplay: sameVersion && value.sessionReplay === true,
-    brewDataSharing: sameVersion && value.brewDataSharing === true,
+    sessionReplay: SESSION_REPLAY_ENABLED && sameVersion && value.sessionReplay === true,
+    brewDataSharing: BREW_DATA_SHARING_ENABLED && sameVersion && value.brewDataSharing === true,
     completed: sameVersion && value.completed === true,
     consentVersion: CONSENT_VERSION,
     updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : ''

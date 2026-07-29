@@ -6,8 +6,8 @@ Build a privacy-first Traditional Chinese coffee toolkit for home brewers. Keep 
 ## Non-negotiable constraints
 - No backend or account. Full coffee records remain on-device unless the user explicitly exports or shares a file.
 - Beta analytics must be separately opt-in, use only the central analytics service, and stay disabled in development by default.
-- Never send free text, names, emails, full recipes, precise brew values, tasting notes, or other personal data to analytics.
-- Session Replay remains off until separate explicit consent and must mask every input and all page text.
+- Never send free text, names, emails, form contents, URL query parameters, API request/response content, full recipes, precise brew values, tasting notes, or other personal data to analytics.
+- Session Replay and standalone brew-data sharing are hard-disabled for the initial Beta. Only allowlisted anonymous product events may be sent after explicit analytics consent.
 - Do not add tracking pixels, ad technology, or third-party APIs beyond the approved privacy-controlled PostHog Web SDK.
 - Keep the interface mobile-first and accessible.
 - Use Traditional Chinese UI copy.

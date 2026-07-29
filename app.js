@@ -118,8 +118,6 @@ installErrorBoundary(showErrorToast);
 
 function renderPrivacyControls() {
   $('#settingsAnalyticsConsent').checked = betaConsent.analytics;
-  $('#settingsReplayConsent').checked = betaConsent.sessionReplay;
-  $('#settingsBrewDataConsent').checked = betaConsent.brewDataSharing;
 }
 
 function renderDeveloperPanel() {
@@ -131,7 +129,7 @@ function renderDeveloperPanel() {
   $('#developerAnalyticsStatus').textContent = status.analytics
     ? status.available ? '已同意及可用' : '已同意，但環境未啟用'
     : '未啟用';
-  $('#developerReplayStatus').textContent = status.sessionReplay ? '已同意' : '未啟用';
+  $('#developerReplayStatus').textContent = '程式層停用';
   $('#developerRecordCounts').textContent = `${data.brewLogs.length} 配方 · ${data.grindLogs.length} 沖煮 · ${data.cuppingLogs.length} 杯測`;
   const events = analytics.getRecentEvents();
   const root = $('#developerRecentEvents');
@@ -157,8 +155,8 @@ function consentChoicesFrom(prefix) {
   const suffix = prefix === 'settings' ? 'Consent' : '';
   return {
     analytics: $(`#${prefix}Analytics${suffix}`).checked,
-    sessionReplay: $(`#${prefix}Replay${suffix}`).checked,
-    brewDataSharing: $(`#${prefix}BrewData${suffix}`).checked
+    sessionReplay: false,
+    brewDataSharing: false
   };
 }
 
@@ -169,7 +167,7 @@ $('#betaConsentForm').addEventListener('submit', async (event) => {
 });
 
 $('#consentNecessaryOnly').addEventListener('click', async () => {
-  ['#consentAnalytics', '#consentReplay', '#consentBrewData'].forEach((selector) => { $(selector).checked = false; });
+  $('#consentAnalytics').checked = false;
   await applyBetaConsent({ analytics: false, sessionReplay: false, brewDataSharing: false }, { onboarding: true });
   $('#betaConsentDialog').close();
 });
@@ -177,7 +175,7 @@ $('#consentNecessaryOnly').addEventListener('click', async () => {
 $('#betaPrivacySettings').addEventListener('submit', async (event) => {
   event.preventDefault();
   await applyBetaConsent(consentChoicesFrom('settings'));
-  $('#privacySettingsStatus').textContent = '已更新。相關傳送選擇即時生效。';
+  $('#privacySettingsStatus').textContent = '已更新。匿名產品分析選擇即時生效；Session Replay 維持停用。';
 });
 
 function openFeedbackDialog(type = 'open_feedback') {
@@ -737,14 +735,12 @@ function updateRecipe() {
 }
 
 function captureBrewEvent(event, properties = {}) {
-  const status = analytics.getStatus();
   const input = getBrewInput();
-  const safeProperties = { ...properties };
-  if (status.brewDataSharing) {
-    safeProperties.dripper_category = dripperCategory(input.dripper);
-    safeProperties.grinder_category = grinderCategory(input.grinder);
-  }
-  analytics.capture(event, safeProperties, status.analytics ? 'analytics' : 'brew_data');
+  analytics.capture(event, {
+    ...properties,
+    dripper_category: dripperCategory(input.dripper),
+    grinder_category: grinderCategory(input.grinder)
+  });
   renderDeveloperPanel();
 }
 

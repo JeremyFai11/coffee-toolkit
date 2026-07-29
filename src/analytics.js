@@ -1,4 +1,8 @@
-import { loadConsent } from './privacy.js';
+import {
+  BREW_DATA_SHARING_ENABLED,
+  loadConsent,
+  SESSION_REPLAY_ENABLED
+} from './privacy.js';
 
 export const ANALYTICS_EVENTS = Object.freeze([
   'app_opened',
@@ -172,9 +176,12 @@ export class AnalyticsService {
 
   /** @param {BetaConsent} consent */
   async configure(consent) {
-    this.consent = consent;
-    const anyTransmission = consent.analytics || consent.sessionReplay || consent.brewDataSharing;
-    if (!this.environment.enabled || !this.environment.key || !this.environment.host || !anyTransmission) {
+    this.consent = {
+      ...consent,
+      sessionReplay: SESSION_REPLAY_ENABLED && consent.sessionReplay,
+      brewDataSharing: BREW_DATA_SHARING_ENABLED && consent.brewDataSharing
+    };
+    if (!this.environment.enabled || !this.environment.key || !this.environment.host || !this.consent.analytics) {
       if (this.sdk) {
         this.sdk.stopSessionRecording();
         this.sdk.opt_out_capturing();
@@ -225,7 +232,7 @@ export class AnalyticsService {
           },
           before_send: (/** @type {PostHogEvent | null} */ event) => {
             if (!event || typeof event.event !== 'string') return null;
-            if (event.event === '$snapshot') return this.consent.sessionReplay ? event : null;
+            if (event.event === '$snapshot') return null;
             if (!EVENT_SET.has(event.event)) return null;
             event.properties = sanitizeAnalyticsProperties(event.properties || {});
             return event;
@@ -236,8 +243,7 @@ export class AnalyticsService {
       const sdk = this.sdk;
       if (!sdk) return false;
       sdk.opt_in_capturing();
-      if (consent.sessionReplay) sdk.startSessionRecording();
-      else sdk.stopSessionRecording();
+      sdk.stopSessionRecording();
       this.lastError = '';
       return true;
     } catch {
@@ -249,13 +255,11 @@ export class AnalyticsService {
   /**
    * @param {string} event
    * @param {Record<string, unknown>} [properties]
-   * @param {'analytics' | 'brew_data'} [channel]
    */
-  capture(event, properties = {}, channel = 'analytics') {
+  capture(event, properties = {}) {
     if (!EVENT_SET.has(event)) return false;
     const safeProperties = sanitizeAnalyticsProperties(properties);
-    const permitted = channel === 'brew_data' ? this.consent.brewDataSharing : this.consent.analytics;
-    const sent = Boolean(this.environment.enabled && this.sdk && permitted);
+    const sent = Boolean(this.environment.enabled && this.sdk && this.consent.analytics);
     this.recordRecentEvent(event, safeProperties, sent);
     if (sent) this.sdk?.capture(event, safeProperties);
     return sent;
@@ -292,8 +296,8 @@ export class AnalyticsService {
       available: Boolean(this.environment.enabled && this.environment.key && this.environment.host),
       initialized: this.initialized,
       analytics: this.consent.analytics,
-      sessionReplay: this.consent.sessionReplay,
-      brewDataSharing: this.consent.brewDataSharing,
+      sessionReplay: false,
+      brewDataSharing: false,
       lastError: this.lastError
     };
   }

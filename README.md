@@ -2,7 +2,7 @@
 
 Coffee Lab 是一個繁體中文、mobile-first、local-first 的咖啡沖煮記錄 PWA。完整咖啡豆、配方、沖煮、杯測及文字備註只保存在使用者的瀏覽器；封閉 Beta 只會在明確同意後傳送嚴格限制的匿名產品事件。
 
-目前版本：`0.5.1-beta.1`
+目前版本：`0.5.2-beta.1`
 
 ## 主要功能
 
@@ -70,7 +70,7 @@ pnpm preview
 | `VITE_APP_ENV` | `development` | `preview` | `production` | 除錯資訊中的環境名稱 |
 | `VITE_DEVELOPER_MODE` | `true`（可選） | `true`（建議） | `false` | 顯示 Beta 管理頁 |
 
-即使 deployment 開關是 `true`，三項可選資料仍然預設關閉，只有使用者逐項同意後才傳送。亦可在網址加上 `?developer=1`，在該次頁面顯示 Beta 管理頁。
+即使 deployment 開關是 `true`，匿名產品分析仍然預設關閉，只有使用者明確同意後才傳送。初期 Beta 的 Session Replay 及獨立沖煮數據分享在程式層固定停用。亦可在網址加上 `?developer=1`，在該次頁面顯示 Beta 管理頁。
 
 ## 連接 GitHub 與 Vercel
 
@@ -110,12 +110,12 @@ pnpm preview
    - `data_imported`
    - `pwa_install_prompt_shown`
    - `pwa_installed`
-5. Session Replay 可在 PostHog project 保持可用，但前端預設 `disable_session_recording: true`；只有使用者另行勾選 Session Replay 才開始記錄。
+5. 在 PostHog project 層亦關閉 Session Replay。前端同時固定設定 `disable_session_recording: true`、封鎖 `$snapshot`，而且不提供開啟 Replay 的介面。
 6. 以一個測試瀏覽器逐項測試同意／撤回，再在 PostHog Live events 檢查事件及屬性。
 
-統一的 `src/analytics.js` 會封鎖未知事件和未知屬性。容許屬性只有 app 版本、語言、粗略裝置／濾杯／磨豆機類別、onboarding 版本、粗略沖煮階段／時間／滿意度及資料操作類別。姓名、電郵、網址查詢字串、自由文字、品飲筆記、完整配方及精確沖煮數值不會傳送。
+統一的 `src/analytics.js` 會封鎖未知事件和未知屬性。容許屬性只有 app 版本、語言、粗略裝置／濾杯／磨豆機類別、onboarding 版本、粗略沖煮階段／時間／滿意度及資料操作類別。PostHog 自動加入的 URL、referrer 等屬性亦會在送出前被移除。姓名、電郵、所有表格內容、URL query、API request／response 內容、自由文字、品飲筆記、完整配方及精確沖煮數值不會傳送。
 
-Replay 設定會遮蔽所有輸入、所有畫面文字及元素屬性，並移除網絡 request／response body、headers 及 URL query。若不需要 Replay，建議在 PostHog 專案層亦完全停用。
+Session Replay 現階段由同意資料正規化、SDK 初始化設定及送出前攔截三層固定停用。保留的防禦設定仍會遮蔽全部輸入和畫面文字，並清除網絡 request／response body、headers 及 URL query，避免日後誤改單一開關便開始收集。
 
 ## 意見與私隱
 
@@ -123,14 +123,14 @@ Replay 設定會遮蔽所有輸入、所有畫面文字及元素屬性，並移�
 
 完成第三次計時沖煮後，App 只顯示一次 1–5 分簡短問卷；拒絕、關閉或回答後不會再次彈出。分析只收低／中／高分類。
 
-必要功能儲存包括 coffee records、偏好、同意選擇和離線 cache。匿名產品分析、Session Replay 及匿名分享沖煮分類可以分別選擇，日後可在「Beta 設定」立即更改。
+必要功能儲存包括 coffee records、偏好、同意選擇和離線 cache。初期只有匿名產品分析可以選擇，日後可在「Beta 設定」立即更改；Session Replay 及獨立沖煮數據分享維持停用。
 
 ## Beta 管理頁
 
 設定 `VITE_DEVELOPER_MODE=true` 或使用 `?developer=1` 後，可在「Beta 設定」看到：
 
 - App 版本
-- Analytics／Session Replay 狀態
+- Analytics 狀態及 Session Replay「程式層停用」提示
 - 本機各類紀錄數量
 - 最近 30 個允許事件、匿名屬性及是否實際傳送
 - 清除本瀏覽器內的 Beta 咖啡紀錄、診斷及問卷狀態（保留私隱選擇，操作前會確認）

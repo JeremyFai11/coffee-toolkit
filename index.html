@@ -468,7 +468,7 @@
       <form id="betaPrivacySettings" class="card beta-settings-form">
         <div>
           <h3>你可以隨時更改選擇</h3>
-          <p class="card-intro">三項選擇彼此獨立。關閉後會立即停止相關傳送；完整沖煮及杯測資料仍只留在本機。</p>
+          <p class="card-intro">初期 Beta 只有匿名產品分析可以選擇。關閉後會立即停止傳送；完整沖煮及杯測資料仍只留在本機。</p>
         </div>
         <label class="consent-choice is-required">
           <input type="checkbox" checked disabled />
@@ -476,16 +476,12 @@
         </label>
         <label class="consent-choice">
           <input id="settingsAnalyticsConsent" type="checkbox" />
-          <span><strong>匿名產品分析</strong><small>只傳送功能事件及粗略分類；不傳送姓名、電郵、文字輸入、完整配方或精確數值。</small></span>
+          <span><strong>匿名產品分析</strong><small>只傳送允許清單內的功能事件及粗略分類；不傳送姓名、電郵、表格內容、URL query、API request／response、完整配方或精確數值。</small></span>
         </label>
-        <label class="consent-choice">
-          <input id="settingsReplayConsent" type="checkbox" />
-          <span><strong>Session Replay</strong><small>只記錄操作結構；所有輸入及畫面文字均遮蔽。預設關閉，必須由你明確開啟。</small></span>
-        </label>
-        <label class="consent-choice">
-          <input id="settingsBrewDataConsent" type="checkbox" />
-          <span><strong>匿名分享沖煮數據</strong><small>只分享濾杯／磨豆機類別及時間區間，不分享豆名、刻度、完整配方或品飲筆記。</small></span>
-        </label>
+        <div id="settingsCollectionLimits" class="consent-choice is-disabled">
+          <span class="consent-status-icon" aria-hidden="true">—</span>
+          <span><strong>現階段不收集</strong><small>Session Replay 及獨立沖煮數據分享已在程式層停用；姓名、電郵、所有表格文字、網址查詢參數、API 內容及敏感資料亦不會傳送到 PostHog。</small></span>
+        </div>
         <div class="action-row">
           <button class="primary" type="submit">儲存私隱選擇</button>
         </div>
@@ -522,7 +518,7 @@
     <form id="betaConsentForm">
       <p class="section-label">CLOSED BETA PRIVACY</p>
       <h2 id="betaConsentTitle">先選擇你願意分享的資料</h2>
-      <p>完整咖啡豆、配方、杯測及文字筆記永遠只留在你的裝置。以下三項可以分別選擇，之後亦可在「Beta 設定」更改。</p>
+      <p>完整咖啡豆、配方、杯測及文字筆記永遠只留在你的裝置。初期 Beta 只有匿名產品分析可以選擇，之後亦可在「Beta 設定」更改。</p>
       <div class="consent-list">
         <label class="consent-choice is-required">
           <input type="checkbox" checked disabled />
@@ -530,16 +526,12 @@
         </label>
         <label class="consent-choice">
           <input id="consentAnalytics" type="checkbox" />
-          <span><strong>匿名產品分析</strong><small>分享功能使用事件及粗略裝置分類，沒有自由文字或完整配方。</small></span>
+          <span><strong>匿名產品分析</strong><small>只分享允許清單內的功能事件及粗略分類，不包含姓名、電郵、表格內容、URL query、API 內容、自由文字或完整配方。</small></span>
         </label>
-        <label class="consent-choice">
-          <input id="consentReplay" type="checkbox" />
-          <span><strong>Session Replay</strong><small>預設關閉。開啟後所有輸入及畫面文字仍會被遮蔽。</small></span>
-        </label>
-        <label class="consent-choice">
-          <input id="consentBrewData" type="checkbox" />
-          <span><strong>匿名分享沖煮數據</strong><small>只分享器材類別及完成時間區間，不分享豆名、刻度、評語或筆記。</small></span>
-        </label>
+        <div id="consentCollectionLimits" class="consent-choice is-disabled">
+          <span class="consent-status-icon" aria-hidden="true">—</span>
+          <span><strong>Session Replay 暫停使用</strong><small>沒有畫面錄製或網絡內容收集；獨立沖煮數據分享亦未啟用。</small></span>
+        </div>
       </div>
       <div class="dialog-actions">
         <button id="consentNecessaryOnly" type="button">只使用必要功能</button>
@@ -626,7 +618,7 @@
   <datalist id="kettleOptions"><option value="Fellow Stagg EKG"></option><option value="Brewista Artisan"></option><option value="Hario Buono"></option></datalist>
   <datalist id="scaleOptions"><option value="Acaia Pearl"></option><option value="Acaia Lunar"></option><option value="Timemore Black Mirror"></option><option value="一般電子磅"></option></datalist>
 
-  <footer>Made for curious brewers · v0.5.1-beta.1</footer>
+  <footer>Made for curious brewers · v0.5.2-beta.1</footer>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
