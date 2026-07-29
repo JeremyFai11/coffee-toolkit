@@ -394,33 +394,42 @@ function renderReferenceDatalists() {
 
 function renderReferenceLibrary() {
   const category = $('#referenceCategory').value;
+  const marketRegion = $('#referenceMarket').value;
   const query = $('#referenceSearch').value;
-  const items = filterReferenceItems(query, category);
+  const items = filterReferenceItems(query, category, marketRegion);
   const counts = referenceCounts();
   $('#referenceOriginCount').textContent = counts.origin;
   $('#referenceVarietyCount').textContent = counts.variety;
   $('#referenceProcessCount').textContent = counts.process;
+  $('#referenceMarketCount').textContent = counts.market;
   $('#referenceLibraryNote').textContent = referenceLibraryMeta.note;
-  $('#referenceResultSummary').textContent = query || category !== 'all'
+  $('#referenceResultSummary').textContent = query || category !== 'all' || marketRegion !== 'all'
     ? `找到 ${items.length} 項參考資料`
     : `共 ${items.length} 項離線參考資料 · 更新日期 ${referenceLibraryMeta.updatedAt}`;
 
   const root = $('#referenceResults');
   if (!items.length) {
-    root.innerHTML = '<div class="card empty-state reference-empty">找不到相符資料。可嘗試國家英文名、品種、處理法或風味詞。</div>';
+    root.innerHTML = '<div class="card empty-state reference-empty">找不到相符資料。可嘗試國家英文名、品牌、品種、處理法或風味詞。</div>';
   } else {
     root.innerHTML = items.map((item) => {
-      const sourceLinks = item.sourceIds
+      const sources = item.sourceIds
         .map((sourceId) => referenceSources[sourceId])
-        .filter(Boolean)
+        .filter(Boolean);
+      if (item.officialUrl) {
+        sources.push({ url: item.officialUrl, shortName: '官方商品頁' });
+      }
+      const sourceLinks = sources
         .map((source) => `<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.shortName)}</a>`)
         .join('、');
       return `<article class="card reference-card">
-        <span class="reference-type">${escapeHtml(item.categoryLabel)}</span>
+        <div class="reference-card-badges">
+          <span class="reference-type">${escapeHtml(item.categoryLabel)}</span>
+          ${item.marketLabel ? `<span class="reference-market">${escapeHtml(item.marketLabel)}</span>` : ''}
+        </div>
         <div><h3>${escapeHtml(item.title)}</h3><p class="reference-card-subtitle">${escapeHtml(item.subtitle)}</p></div>
         <p class="reference-card-description">${escapeHtml(item.description)}</p>
         <dl class="reference-facts">${item.facts.map((fact) => `<div><dt>${escapeHtml(fact.label)}</dt><dd>${escapeHtml(fact.value)}</dd></div>`).join('')}</dl>
-        <div><span class="sr-only">常見風味傾向：</span><div class="record-tags">${item.tendencies.map((tendency) => `<span>${escapeHtml(tendency)}</span>`).join('')}</div></div>
+        <div><span class="sr-only">${item.category === 'market' ? '品牌風味或資料標籤：' : '常見風味傾向：'}</span><div class="record-tags">${item.tendencies.map((tendency) => `<span>${escapeHtml(tendency)}</span>`).join('')}</div></div>
         <p class="reference-caution"><strong>閱讀提示：</strong>${escapeHtml(item.caution)}</p>
         <div class="reference-card-sources">參考：${sourceLinks}</div>
       </article>`;
@@ -434,6 +443,7 @@ function renderReferenceLibrary() {
 
 $('#referenceSearch').addEventListener('input', renderReferenceLibrary);
 $('#referenceCategory').addEventListener('change', renderReferenceLibrary);
+$('#referenceMarket').addEventListener('change', renderReferenceLibrary);
 
 const presetValues = {
   daily: { dose: 16, ratio: 15.6, temperature: 93, bloomMultiplier: 3, pours: 3, grinder: 'C40', grindSetting: '25 clicks', dripper: 'Hario V01', filter: '一般 V60 濾紙' },

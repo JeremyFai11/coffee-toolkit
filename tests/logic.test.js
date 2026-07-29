@@ -30,6 +30,7 @@ import {
 import {
   coffeeReferenceItems,
   filterReferenceItems,
+  marketCoffeeBeans,
   referenceCounts,
   referenceSources
 } from '../reference-data.js';
@@ -325,16 +326,26 @@ test('reference library v1 meets coverage and source requirements', () => {
   assert.ok(counts.origin >= 12);
   assert.ok(counts.variety >= 20);
   assert.ok(counts.process >= 10);
+  assert.ok(counts.market >= 15);
   assert.equal(new Set(coffeeReferenceItems.map((item) => item.id)).size, coffeeReferenceItems.length);
   assert.ok(coffeeReferenceItems.every((item) => item.title && item.description && item.tendencies.length));
   assert.ok(coffeeReferenceItems.every((item) => item.sourceIds.every((sourceId) => referenceSources[sourceId])));
+  assert.ok(marketCoffeeBeans.every((item) => ['hk', 'tw', 'jp'].includes(item.marketRegion)));
+  assert.ok(marketCoffeeBeans.every((item) => item.officialUrl.startsWith('https://')));
+  assert.ok(marketCoffeeBeans.every((item) => item.subtitle && item.facts.some((fact) => fact.label === '查證日期')));
 });
 
-test('reference search supports Chinese, English and category filters', () => {
+test('reference search supports Chinese, English, category and market filters', () => {
   assert.ok(filterReferenceItems('Ethiopia').some((item) => item.id === 'origin-ethiopia'));
   assert.ok(filterReferenceItems('水洗', 'process').some((item) => item.id === 'process-washed'));
   assert.ok(filterReferenceItems('SL28', 'variety').some((item) => item.id === 'variety-sl28'));
   assert.equal(filterReferenceItems('SL28', 'origin').some((item) => item.category === 'variety'), false);
+  assert.ok(filterReferenceItems('Royal Lilac', 'market', 'hk').some((item) => item.id === 'market-hk-colour-brown-royal-lilac'));
+  assert.ok(filterReferenceItems('卡布里布理', 'market', 'tw').some((item) => item.id === 'market-tw-fika-capulypuly'));
+  assert.ok(filterReferenceItems('Seasonal Blend', 'market', 'jp').some((item) => item.id === 'market-jp-kurasu-natsu-ake-2026'));
+  assert.equal(filterReferenceItems('', 'market', 'hk').length, 5);
+  assert.equal(filterReferenceItems('', 'market', 'tw').length, 5);
+  assert.equal(filterReferenceItems('', 'market', 'jp').length, 5);
 });
 
 test('CSV escapes commas and quotes', () => {

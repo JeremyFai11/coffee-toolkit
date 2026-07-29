@@ -2,7 +2,7 @@
 
 Coffee Lab 是一個繁體中文、mobile-first、local-first 的咖啡沖煮記錄 PWA。完整咖啡豆、配方、沖煮、杯測及文字備註只保存在使用者的瀏覽器；封閉 Beta 只會在明確同意後傳送嚴格限制的匿名產品事件。
 
-目前版本：`0.5.0-beta.1`
+目前版本：`0.5.1-beta.1`
 
 ## 主要功能
 
@@ -11,7 +11,7 @@ Coffee Lab 是一個繁體中文、mobile-first、local-first 的咖啡沖煮記
 - 常用磨豆機及可修改研磨建議、−／＋ 按鈕與拖動刻度
 - 同豆 2–5 次並排比較及原生 Canvas 風味趨勢
 - 正方形及 9:16 PNG 配方卡下載／系統分享
-- 咖啡參考庫、JSON 備份／遷移、CSV 匯出
+- 咖啡參考庫（含香港、台灣、日本市售咖啡）、JSON 備份／遷移、CSV 匯出
 - 可安裝 PWA 及離線使用
 - 首次私隱同意、固定意見按鈕、第三次沖煮滿意度問卷
 - 只在開發者模式顯示的 Beta 管理頁
@@ -52,6 +52,8 @@ pnpm preview
 ```
 
 `pnpm preview` 會用 production build 啟動本機預覽；PWA service worker 只在非 Vite development 模式註冊。
+
+`pnpm-workspace.yaml` 明確審核 dependency lifecycle scripts。`core-js` 的 post-install script 並非 App 運作所需，因此設定為不執行，避免 pnpm 11 在 Vercel 的非互動式 frozen install 因未審核 script 而停止。
 
 ## 環境變數
 
@@ -139,5 +141,16 @@ Replay 設定會遮蔽所有輸入、所有畫面文字及元素屬性，並移�
 Vite production build 會自動產生帶版本的 service worker precache 清單，包含 build 後的 hashed assets、manifest、180×180 iOS 圖示及其他本機資源。導覽在離線時回退至 cached `index.html`。
 
 版本仍會依次讀取 `coffeeLabDataV4`、`coffeeLabDataV3`、`coffeeLabDataV2` 及 `coffeeLabDataV1`，再以現行格式保存。舊版 JSON 備份可繼續匯入。清除網站資料會刪除本機紀錄，所以正式測試前應示範 JSON 備份。
+
+## 市售咖啡參考資料
+
+`reference-data.js` 內置香港、台灣及日本各 5 款代表性市售咖啡，資料於 2026-07-29 以烘焙商官方網店核實。每項保留英文商品名，並加入繁體中文摘要、產地、品種、處理法、烘焙程度、品牌風味描述、供應狀態、查證日期及官方商品連結。
+
+這是可搜尋的市場參考樣本，不是銷量排行榜，亦不會在 App 背景查詢商店或追蹤使用者。季節批次、綜合比例與庫存可變；每次發版前應：
+
+1. 開啟每項「官方商品頁」確認仍可購買或可預訂。
+2. 保留已下架但具參考價值的批次時，把供應狀態改為「歷史批次」。
+3. 更新 `referenceLibraryMeta.marketVerifiedAt` 及 App 版本。
+4. 執行 `pnpm check`，確認三個市場各有 5 項及中英文搜尋仍然通過。
 
 第一輪測試安排見 [BETA_TESTING.md](./BETA_TESTING.md)。

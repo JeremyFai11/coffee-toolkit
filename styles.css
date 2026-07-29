@@ -204,11 +204,11 @@ button.setting-button { padding: 0; min-height: 44px; font-size: 1.25rem; line-h
 }
 .reference-intro { display: grid; gap: 18px; margin-bottom: 18px; }
 .reference-intro > p { color: var(--muted); margin: 0; }
-.reference-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.reference-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .reference-stat-grid > div { display: grid; gap: 4px; padding: 16px; border-radius: 16px; background: #eee8df; }
 .reference-stat-grid strong { font-size: 2rem; letter-spacing: -.04em; }
 .reference-stat-grid span { color: var(--muted); font-size: .8rem; }
-.reference-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, .28fr); gap: 14px; margin-bottom: 14px; }
+.reference-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, .28fr) minmax(190px, .32fr); gap: 14px; margin-bottom: 14px; }
 .reference-result-summary { color: var(--muted); margin: 0 0 12px; font-size: .86rem; }
 .reference-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .reference-card { display: grid; align-content: start; gap: 13px; min-width: 0; }
@@ -223,6 +223,16 @@ button.setting-button { padding: 0; min-height: 44px; font-size: 1.25rem; line-h
   font-size: .72rem;
   font-weight: 800;
   letter-spacing: .06em;
+}
+.reference-card-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.reference-market {
+  width: fit-content;
+  border-radius: 999px;
+  background: #eee8df;
+  color: var(--muted);
+  padding: 6px 9px;
+  font-size: .72rem;
+  font-weight: 750;
 }
 .reference-card-description, .reference-caution { margin: 0; color: var(--muted); }
 .reference-facts { display: grid; gap: 8px; margin: 0; }
@@ -389,7 +399,7 @@ button:disabled { cursor: not-allowed; opacity: .5; transform: none; }
   .comparison-card > .card-title-row button { width: 100%; }
   .comparison-table-wrap { margin-inline: -22px; }
   .reference-stat-grid, .reference-toolbar, .reference-grid { grid-template-columns: 1fr; }
-  .reference-stat-grid { grid-template-columns: repeat(3, 1fr); }
+  .reference-stat-grid { grid-template-columns: repeat(2, 1fr); }
   .reference-stat-grid > div { padding: 12px; }
   .reference-stat-grid strong { font-size: 1.55rem; }
   .cupping-history-heading, .history-controls { align-items: stretch; flex-direction: column; }

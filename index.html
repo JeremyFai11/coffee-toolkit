@@ -349,7 +349,7 @@
         <div>
           <p class="section-label">OFFLINE COFFEE REFERENCE</p>
           <h2>咖啡參考庫</h2>
-          <p class="reference-lead">由產地、品種到處理方法，先了解背景，再用自己的杯測紀錄驗證。</p>
+          <p class="reference-lead">由產地、品種、處理方法，到香港、台灣及日本可購買的代表性咖啡；先了解背景，再用自己的杯測紀錄驗證。</p>
         </div>
         <span class="offline-badge">離線內置 · 無追蹤</span>
       </div>
@@ -359,13 +359,14 @@
           <div><strong id="referenceOriginCount">0</strong><span>個產地</span></div>
           <div><strong id="referenceVarietyCount">0</strong><span>個品種／品種群</span></div>
           <div><strong id="referenceProcessCount">0</strong><span>種處理方法</span></div>
+          <div><strong id="referenceMarketCount">0</strong><span>款市售咖啡</span></div>
         </div>
         <p id="referenceLibraryNote"></p>
       </section>
 
       <section class="card reference-toolbar" aria-label="搜尋咖啡參考資料">
         <label class="reference-search">搜尋
-          <input id="referenceSearch" type="search" placeholder="例如 Ethiopia、SL28、水洗、花香…" autocomplete="off" />
+          <input id="referenceSearch" type="search" placeholder="例如 Ethiopia、SL28、水洗、Royal Lilac…" autocomplete="off" />
         </label>
         <label>類別
           <select id="referenceCategory">
@@ -373,6 +374,15 @@
             <option value="origin">產地</option>
             <option value="variety">品種</option>
             <option value="process">處理法</option>
+            <option value="market">市售咖啡</option>
+          </select>
+        </label>
+        <label>購買市場
+          <select id="referenceMarket">
+            <option value="all">全部市場</option>
+            <option value="hk">香港 Hong Kong</option>
+            <option value="tw">台灣 Taiwan</option>
+            <option value="jp">日本 Japan</option>
           </select>
         </label>
       </section>
@@ -382,7 +392,7 @@
 
       <section class="card reference-sources">
         <h3>資料來源與閱讀原則</h3>
-        <p>參考庫以可靠機構資料及原創繁體中文摘要整理，沒有複製官方風味輪圖像。外部來源只會在你按連結後開啟，App 不會在背景傳送紀錄。</p>
+        <p>參考庫以可靠機構及品牌官方商品資料配合原創繁體中文摘要整理，沒有複製官方風味輪圖像。市售資料不收錄售價，避免價格變動造成誤導；繁中譯名只供搜尋及理解，英文商品名仍會保留。外部來源只會在你按連結後開啟，App 不會在背景傳送紀錄。</p>
         <div id="referenceSourceLinks" class="source-link-list"></div>
       </section>
     </section>
@@ -616,7 +626,7 @@
   <datalist id="kettleOptions"><option value="Fellow Stagg EKG"></option><option value="Brewista Artisan"></option><option value="Hario Buono"></option></datalist>
   <datalist id="scaleOptions"><option value="Acaia Pearl"></option><option value="Acaia Lunar"></option><option value="Timemore Black Mirror"></option><option value="一般電子磅"></option></datalist>
 
-  <footer>Made for curious brewers · v0.5.0-beta.1</footer>
+  <footer>Made for curious brewers · v0.5.1-beta.1</footer>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
