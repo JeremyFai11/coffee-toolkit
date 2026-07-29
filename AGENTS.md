@@ -4,8 +4,11 @@
 Build a privacy-first Traditional Chinese coffee toolkit for home brewers. Keep it useful to skilled coffee users without making unsupported claims about one universally correct recipe.
 
 ## Non-negotiable constraints
-- No backend, account, analytics, cookies, tracking pixels, or third-party API.
-- All user records remain on-device unless the user explicitly exports a file.
+- No backend or account. Full coffee records remain on-device unless the user explicitly exports or shares a file.
+- Beta analytics must be separately opt-in, use only the central analytics service, and stay disabled in development by default.
+- Never send free text, names, emails, full recipes, precise brew values, tasting notes, or other personal data to analytics.
+- Session Replay remains off until separate explicit consent and must mask every input and all page text.
+- Do not add tracking pixels, ad technology, or third-party APIs beyond the approved privacy-controlled PostHog Web SDK.
 - Keep the interface mobile-first and accessible.
 - Use Traditional Chinese UI copy.
 - Never label the cupping score as an official SCA score; it is a personal reference scale.
@@ -15,8 +18,8 @@ Build a privacy-first Traditional Chinese coffee toolkit for home brewers. Keep 
 ## Engineering
 - Prefer vanilla HTML/CSS/JavaScript unless a framework provides clear value.
 - Put pure calculations in `logic.js` and cover them with Node tests.
-- Run `npm test` before completing a task.
-- Keep offline PWA assets current in `service-worker.js`.
+- Run `pnpm check` before completing a task.
+- Keep offline PWA assets current through the production service-worker generation in `vite.config.js`.
 
 ## Design
 - Calm editorial coffee aesthetic.

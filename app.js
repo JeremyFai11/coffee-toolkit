@@ -33,6 +33,23 @@ import {
   referenceLibraryMeta,
   referenceSources
 } from './reference-data.js';
+import {
+  analytics,
+  brewStepCategory,
+  completionTimeRange,
+  dripperCategory,
+  grinderCategory
+} from './src/analytics.js';
+import {
+  buildFeedbackShareText,
+  clearBetaFeedback,
+  recordBrewCompletion,
+  satisfactionRange,
+  saveFeedbackLocally,
+  saveSatisfaction
+} from './src/feedback.js';
+import { installErrorBoundary } from './src/error-boundary.js';
+import { loadConsent, saveConsent } from './src/privacy.js';
 
 const STORAGE_KEY = 'coffeeLabDataV4';
 const PREVIOUS_STORAGE_KEYS = ['coffeeLabDataV3', 'coffeeLabDataV2', 'coffeeLabDataV1'];
@@ -84,6 +101,199 @@ function setFormValues(form, values = {}) {
   });
 }
 function joinPresent(values, separator = ' · ') { return values.filter((value) => String(value ?? '').trim()).join(separator); }
+
+const APP_VERSION = __APP_VERSION__;
+const developerMode = import.meta.env.VITE_DEVELOPER_MODE === 'true'
+  || new URLSearchParams(globalThis.location.search).get('developer') === '1';
+let betaConsent = loadConsent();
+let installPromptEvent = null;
+
+function showErrorToast(message) {
+  $('#appErrorMessage').textContent = message;
+  $('#appErrorToast').hidden = false;
+}
+
+$('#dismissErrorToast').addEventListener('click', () => { $('#appErrorToast').hidden = true; });
+installErrorBoundary(showErrorToast);
+
+function renderPrivacyControls() {
+  $('#settingsAnalyticsConsent').checked = betaConsent.analytics;
+  $('#settingsReplayConsent').checked = betaConsent.sessionReplay;
+  $('#settingsBrewDataConsent').checked = betaConsent.brewDataSharing;
+}
+
+function renderDeveloperPanel() {
+  const panel = $('#betaDeveloperPanel');
+  panel.hidden = !developerMode;
+  if (!developerMode) return;
+  const status = analytics.getStatus();
+  $('#developerAppVersion').textContent = APP_VERSION;
+  $('#developerAnalyticsStatus').textContent = status.analytics
+    ? status.available ? '已同意及可用' : '已同意，但環境未啟用'
+    : '未啟用';
+  $('#developerReplayStatus').textContent = status.sessionReplay ? '已同意' : '未啟用';
+  $('#developerRecordCounts').textContent = `${data.brewLogs.length} 配方 · ${data.grindLogs.length} 沖煮 · ${data.cuppingLogs.length} 杯測`;
+  const events = analytics.getRecentEvents();
+  const root = $('#developerRecentEvents');
+  root.className = events.length ? 'developer-events' : 'developer-events empty-state';
+  root.innerHTML = events.length
+    ? events.map((event) => `<div class="developer-event"><div><strong>${escapeHtml(event.event)}</strong><small>${escapeHtml(Object.entries(event.properties).map(([key, value]) => `${key}:${value}`).join(' · '))}</small></div><small>${event.sent ? '已傳送' : '只記於本機'}<br>${escapeHtml(new Date(event.at).toLocaleString('zh-HK'))}</small></div>`).join('')
+    : '未有事件。';
+}
+
+async function applyBetaConsent(choices, { onboarding = false } = {}) {
+  betaConsent = saveConsent(choices);
+  renderPrivacyControls();
+  await analytics.configure(betaConsent);
+  if (onboarding) {
+    analytics.capture('onboarding_started', { onboarding_version: 'beta-v1' });
+    analytics.capture('onboarding_completed', { onboarding_version: 'beta-v1' });
+    analytics.capture('app_opened');
+  }
+  renderDeveloperPanel();
+}
+
+function consentChoicesFrom(prefix) {
+  const suffix = prefix === 'settings' ? 'Consent' : '';
+  return {
+    analytics: $(`#${prefix}Analytics${suffix}`).checked,
+    sessionReplay: $(`#${prefix}Replay${suffix}`).checked,
+    brewDataSharing: $(`#${prefix}BrewData${suffix}`).checked
+  };
+}
+
+$('#betaConsentForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await applyBetaConsent(consentChoicesFrom('consent'), { onboarding: true });
+  $('#betaConsentDialog').close();
+});
+
+$('#consentNecessaryOnly').addEventListener('click', async () => {
+  ['#consentAnalytics', '#consentReplay', '#consentBrewData'].forEach((selector) => { $(selector).checked = false; });
+  await applyBetaConsent({ analytics: false, sessionReplay: false, brewDataSharing: false }, { onboarding: true });
+  $('#betaConsentDialog').close();
+});
+
+$('#betaPrivacySettings').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await applyBetaConsent(consentChoicesFrom('settings'));
+  $('#privacySettingsStatus').textContent = '已更新。相關傳送選擇即時生效。';
+});
+
+function openFeedbackDialog(type = 'open_feedback') {
+  analytics.capture('feedback_opened', { feedback_type: type });
+  $('#feedbackStatus').textContent = '';
+  $('#feedbackDialog').showModal();
+  renderDeveloperPanel();
+}
+
+$('#openFeedback').addEventListener('click', () => openFeedbackDialog());
+$('#feedbackDialog .dialog-close').addEventListener('click', () => $('#feedbackDialog').close());
+$('#feedbackForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const responses = formObject(event.currentTarget);
+  saveFeedbackLocally(responses);
+  analytics.capture('feedback_submitted', { feedback_type: 'open_feedback' });
+  const shareText = buildFeedbackShareText(responses);
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Coffee Lab 封閉 Beta 意見', text: shareText });
+      $('#feedbackStatus').textContent = '已開啟系統分享。多謝你的意見。';
+    } else {
+      download(`coffee-lab-beta-feedback-${today()}.txt`, shareText, 'text/plain;charset=utf-8');
+      $('#feedbackStatus').textContent = '瀏覽器不支援系統分享，已下載意見文字檔。';
+    }
+    event.currentTarget.reset();
+  } catch (error) {
+    if (error?.name !== 'AbortError') {
+      $('#feedbackStatus').textContent = '意見仍已保存在本機；今次未能開啟系統分享。';
+    }
+  }
+  renderDeveloperPanel();
+});
+
+function showThirdBrewSurveyIfNeeded() {
+  const result = recordBrewCompletion();
+  if (!result.shouldShow) return;
+  analytics.capture('feedback_opened', { feedback_type: 'third_brew_satisfaction' });
+  $('#satisfactionDialog').showModal();
+}
+
+$$('[data-satisfaction]').forEach((button) => button.addEventListener('click', () => {
+  const rating = Number(button.dataset.satisfaction);
+  saveSatisfaction(rating, 'answered');
+  analytics.capture('feedback_submitted', {
+    feedback_type: 'third_brew_satisfaction',
+    satisfaction_range: satisfactionRange(rating)
+  });
+  $('#satisfactionDialog').close();
+  renderDeveloperPanel();
+}));
+
+$('#dismissSatisfaction').addEventListener('click', () => {
+  saveSatisfaction(null, 'dismissed');
+  $('#satisfactionDialog').close();
+});
+
+$('#clearBetaTestData').addEventListener('click', () => {
+  if (!confirm('確定清除這個瀏覽器內全部 Beta 測試資料？咖啡豆、器材、配方、沖煮、杯測、診斷事件及問卷狀態都會刪除；私隱選擇會保留。')) return;
+  data = structuredClone(defaultData);
+  saveData();
+  analytics.clearDiagnostics();
+  clearBetaFeedback();
+  renderAll();
+  renderDeveloperPanel();
+});
+
+$('#exportDebugInfo').addEventListener('click', () => {
+  const debugInfo = {
+    appVersion: APP_VERSION,
+    environment: import.meta.env.VITE_APP_ENV || (import.meta.env.PROD ? 'production' : 'development'),
+    consent: {
+      analytics: betaConsent.analytics,
+      sessionReplay: betaConsent.sessionReplay,
+      brewDataSharing: betaConsent.brewDataSharing,
+      consentVersion: betaConsent.consentVersion
+    },
+    analytics: analytics.getStatus(),
+    recordCounts: {
+      brewLogs: data.brewLogs.length,
+      grindLogs: data.grindLogs.length,
+      cuppingLogs: data.cuppingLogs.length,
+      beanProfiles: data.beanProfiles.length,
+      equipmentProfiles: data.equipmentProfiles.length
+    },
+    recentEvents: analytics.getRecentEvents(),
+    pwa: {
+      serviceWorkerSupported: 'serviceWorker' in navigator,
+      standalone: globalThis.matchMedia?.('(display-mode: standalone)').matches || false
+    }
+  };
+  download(`coffee-lab-debug-${today()}.json`, JSON.stringify(debugInfo, null, 2), 'application/json');
+  analytics.capture('data_exported', { data_type: 'debug_info' });
+  renderDeveloperPanel();
+});
+
+globalThis.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  installPromptEvent = event;
+  $('#installApp').hidden = false;
+  analytics.capture('pwa_install_prompt_shown');
+  renderDeveloperPanel();
+});
+
+$('#installApp').addEventListener('click', async () => {
+  if (!installPromptEvent) return;
+  await installPromptEvent.prompt();
+  installPromptEvent = null;
+  $('#installApp').hidden = true;
+});
+
+globalThis.addEventListener('appinstalled', () => {
+  analytics.capture('pwa_installed');
+  $('#installApp').hidden = true;
+  renderDeveloperPanel();
+});
 
 function setupGrindSettingControl({ grinder, input, range, minus, plus, help }) {
   let lastConfigSignature = '';
@@ -462,6 +672,8 @@ $('#saveBeanProfile').addEventListener('click', () => {
   renderCupping();
   const saved = data.beanProfiles.find((item) => item.beanName === profile.beanName && item.country === profile.country && item.roaster === profile.roaster && item.roastDate === profile.roastDate);
   if (saved) $('#beanProfileSelect').value = saved.id;
+  analytics.capture('bean_added');
+  renderDeveloperPanel();
   flashButton($('#saveBeanProfile'), '已保存咖啡豆');
 });
 
@@ -478,6 +690,8 @@ $('#saveEquipmentProfile').addEventListener('click', () => {
   renderProfiles();
   const saved = data.equipmentProfiles.find((item) => item.profileName === profile.profileName);
   if (saved) $('#equipmentProfileSelect').value = saved.id;
+  analytics.capture('equipment_added');
+  renderDeveloperPanel();
   flashButton($('#saveEquipmentProfile'), '已保存器材');
 });
 
@@ -510,6 +724,18 @@ function updateRecipe() {
   drawRecipeCard(recipe);
   renderLastBrewInsight();
   return recipe;
+}
+
+function captureBrewEvent(event, properties = {}) {
+  const status = analytics.getStatus();
+  const input = getBrewInput();
+  const safeProperties = { ...properties };
+  if (status.brewDataSharing) {
+    safeProperties.dripper_category = dripperCategory(input.dripper);
+    safeProperties.grinder_category = grinderCategory(input.grinder);
+  }
+  analytics.capture(event, safeProperties, status.analytics ? 'analytics' : 'brew_data');
+  renderDeveloperPanel();
 }
 
 let timerMode = 'idle';
@@ -597,6 +823,10 @@ function renderTimer() {
       timerElapsedMs = timerSchedule.completionAt * 1000;
       timerMode = 'completed';
       notifyTimer(timerSchedule.stages.length, true);
+      captureBrewEvent('brew_completed', {
+        completion_time_range: completionTimeRange(timerSchedule.completionAt)
+      });
+      showThirdBrewSurveyIfNeeded();
       cancelAnimationFrame(timerFrame);
       renderTimer();
       return;
@@ -617,6 +847,7 @@ function startTimer() {
   timerStartedAt = performance.now();
   timerLastAlertIndex = -1;
   timerMode = 'running';
+  captureBrewEvent('brew_started');
   timerTick();
 }
 
@@ -636,6 +867,12 @@ function resumeTimer() {
 }
 
 function resetTimer() {
+  if (['running', 'paused'].includes(timerMode) && currentElapsedSeconds() > 0) {
+    const state = getTimerState(timerSchedule, currentElapsedSeconds());
+    captureBrewEvent('brew_abandoned', {
+      brew_step: brewStepCategory(state.current?.label || '')
+    });
+  }
   cancelAnimationFrame(timerFrame);
   timerMode = 'idle';
   timerElapsedMs = 0;
@@ -880,6 +1117,7 @@ $('#saveBrew').addEventListener('click', () => {
   data.brewLogs.unshift({ id: uuid(), createdAt: new Date().toISOString(), ...updateRecipe() });
   if ($('#rememberLastBrew').checked) data.preferences.lastBrew = getBrewInput();
   saveData(); renderAll();
+  captureBrewEvent('recipe_saved');
   flashButton($('#saveBrew'), '已儲存');
 });
 
@@ -914,7 +1152,7 @@ $('#grindForm').addEventListener('submit', (event) => {
 function showBrewLogSuccess(record, feedback) {
   const beanLabel = record.bean || '今杯咖啡';
   $('#brewLogSuccessTitle').textContent = `已完成 ${beanLabel} 的第 ${feedback.count} 次記錄`;
-  let comparisonText = '已保存味道及沖煮資料。';
+  let comparisonText;
   if (feedback.previous && feedback.ratingDelta === 0) {
     comparisonText = `整體評分與上次同為 ${record.rating} / 10。`;
   } else if (feedback.previous && feedback.ratingDelta !== null) {
@@ -1188,7 +1426,7 @@ function renderBrew() {
   const root = $('#brewHistory');
   if (!data.brewLogs.length) { root.className = 'record-list empty-state'; root.textContent = '暫時未有紀錄。'; return; }
   root.className = 'record-list';
-  root.innerHTML = data.brewLogs.slice(0, 30).map((r) => `<article class="record"><div class="record-header"><div><strong>${escapeHtml(r.beanName || '未命名配方')}</strong><small>${new Date(r.createdAt).toLocaleString('zh-HK')} · ${escapeHtml(joinPresent([r.country, r.variety, r.process]))}</small></div><button class="text-button delete-record" data-type="brewLogs" data-id="${escapeHtml(r.id)}">刪除</button></div><div class="record-tags"><span>${escapeHtml(r.roastLevel || '未填烘焙程度')}</span><span>${escapeHtml(r.dose)}g → ${escapeHtml(r.water)}g</span><span>1:${escapeHtml(r.ratio)}</span><span>${escapeHtml(joinPresent([r.grinder, r.grindSetting], ' '))}</span><span>${escapeHtml(r.dripper || '未填濾杯')}</span><span>${escapeHtml(r.filter || '未填濾紙')}</span></div>${r.notes ? `<p>${escapeHtml(r.notes)}</p>` : ''}</article>`).join('');
+  root.innerHTML = data.brewLogs.slice(0, 30).map((r) => `<article class="record"><div class="record-header"><div><strong>${escapeHtml(r.beanName || '未命名配方')}</strong><small>${new Date(r.createdAt).toLocaleString('zh-HK')} · ${escapeHtml(joinPresent([r.country, r.variety, r.process]))}</small></div><div class="record-actions"><button class="text-button duplicate-recipe" data-id="${escapeHtml(r.id)}">複製到手沖</button><button class="text-button delete-record" data-type="brewLogs" data-id="${escapeHtml(r.id)}">刪除</button></div></div><div class="record-tags"><span>${escapeHtml(r.roastLevel || '未填烘焙程度')}</span><span>${escapeHtml(r.dose)}g → ${escapeHtml(r.water)}g</span><span>1:${escapeHtml(r.ratio)}</span><span>${escapeHtml(joinPresent([r.grinder, r.grindSetting], ' '))}</span><span>${escapeHtml(r.dripper || '未填濾杯')}</span><span>${escapeHtml(r.filter || '未填濾紙')}</span></div>${r.notes ? `<p>${escapeHtml(r.notes)}</p>` : ''}</article>`).join('');
 }
 function renderGrind() {
   const root = $('#grindHistory');
@@ -1250,9 +1488,25 @@ function renderAll() {
   renderAnalysis();
   renderReferenceLibrary();
   renderLastBrewInsight();
+  renderDeveloperPanel();
 }
 
 document.addEventListener('click', (event) => {
+  const duplicateButton = event.target.closest('.duplicate-recipe');
+  if (duplicateButton) {
+    const recipe = data.brewLogs.find((item) => item.id === duplicateButton.dataset.id);
+    if (recipe) {
+      applyBrewInput(recipe);
+      $('#beanProfileSelect').value = recipe.beanProfileId || '';
+      grindSuggestionManual = true;
+      lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
+      renderGrindSuggestion();
+      updateRecipe();
+      scheduleRememberLastBrew();
+      captureBrewEvent('recipe_duplicated');
+      activateTab('brew', true);
+    }
+  }
   const deleteButton = event.target.closest('.delete-record');
   if (deleteButton) {
     const { type, id } = deleteButton.dataset;
@@ -1265,7 +1519,8 @@ document.addEventListener('click', (event) => {
     if (profileType === 'beanProfiles') {
       data.cuppingLogs = data.cuppingLogs.map((record) => {
         if (record.beanProfileId !== id) return record;
-        const { beanProfileId, ...unlinkedRecord } = record;
+        const unlinkedRecord = { ...record };
+        delete unlinkedRecord.beanProfileId;
         return unlinkedRecord;
       });
     }
@@ -1278,10 +1533,26 @@ document.addEventListener('click', (event) => {
   }
 });
 
-$('#exportJson').addEventListener('click', () => download(`coffee-lab-backup-${today()}.json`, JSON.stringify(data, null, 2), 'application/json'));
-$('#exportBrewCsv').addEventListener('click', () => download(`brew-recipe-log-${today()}.csv`, '\ufeff' + rowsToCsv(data.brewLogs), 'text/csv;charset=utf-8'));
-$('#exportGrindCsv').addEventListener('click', () => download(`brew-tasting-log-${today()}.csv`, '\ufeff' + rowsToCsv(data.grindLogs), 'text/csv;charset=utf-8'));
-$('#exportCuppingCsv').addEventListener('click', () => download(`cupping-log-${today()}.csv`, '\ufeff' + rowsToCsv(data.cuppingLogs), 'text/csv;charset=utf-8'));
+$('#exportJson').addEventListener('click', () => {
+  download(`coffee-lab-backup-${today()}.json`, JSON.stringify(data, null, 2), 'application/json');
+  analytics.capture('data_exported', { data_type: 'full_backup' });
+  renderDeveloperPanel();
+});
+$('#exportBrewCsv').addEventListener('click', () => {
+  download(`brew-recipe-log-${today()}.csv`, '\ufeff' + rowsToCsv(data.brewLogs), 'text/csv;charset=utf-8');
+  analytics.capture('data_exported', { data_type: 'recipe_csv' });
+  renderDeveloperPanel();
+});
+$('#exportGrindCsv').addEventListener('click', () => {
+  download(`brew-tasting-log-${today()}.csv`, '\ufeff' + rowsToCsv(data.grindLogs), 'text/csv;charset=utf-8');
+  analytics.capture('data_exported', { data_type: 'brew_log_csv' });
+  renderDeveloperPanel();
+});
+$('#exportCuppingCsv').addEventListener('click', () => {
+  download(`cupping-log-${today()}.csv`, '\ufeff' + rowsToCsv(data.cuppingLogs), 'text/csv;charset=utf-8');
+  analytics.capture('data_exported', { data_type: 'cupping_csv' });
+  renderDeveloperPanel();
+});
 $('#importJson').addEventListener('change', async (event) => {
   const [file] = event.target.files;
   if (!file) return;
@@ -1295,6 +1566,8 @@ $('#importJson').addEventListener('change', async (event) => {
     lastSuggestionGrinderId = getGrinderSettingConfig($('#grinder').value)?.id || '';
     renderGrindSuggestion({ autoApply: !restoredLastBrew });
     updateRecipe(); updateCuppingScore();
+    analytics.capture('data_imported', { data_type: 'full_backup' });
+    renderDeveloperPanel();
     alert('匯入完成。');
   } catch { alert('無法讀取：請選擇由 Coffee Lab 匯出的 JSON 檔。'); }
   event.target.value = '';
@@ -1329,5 +1602,21 @@ function initialize() {
   saveData();
 }
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+async function initializeBeta() {
+  renderPrivacyControls();
+  if (betaConsent.completed) {
+    await analytics.configure(betaConsent);
+    analytics.capture('app_opened');
+  } else {
+    $('#betaConsentDialog').showModal();
+  }
+  renderDeveloperPanel();
+}
+
+if ('serviceWorker' in navigator && !import.meta.env.DEV) {
+  navigator.serviceWorker.register('/service-worker.js').catch(() => {
+    showErrorToast('離線功能暫時未能啟用；其他本機紀錄功能仍可使用。');
+  });
+}
 initialize();
+initializeBeta().catch(() => showErrorToast('Beta 私隱設定暫時未能載入；已保持所有分析傳送關閉。'));

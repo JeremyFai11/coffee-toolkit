@@ -1,10 +1,31 @@
 {
   "name": "coffee-toolkit",
-  "version": "0.4.4",
+  "version": "0.5.0-beta.1",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "verify:build": "node scripts/verify-build.mjs",
+    "preview": "vite preview",
+    "start": "vite --host 0.0.0.0",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
     "test": "node --test tests/*.test.js",
-    "serve": "python3 -m http.server 8080"
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run verify:build"
+  },
+  "dependencies": {
+    "posthog-js": "^1.407.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.8.0",
+    "globals": "^17.8.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.1.5"
   }
 }

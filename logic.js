@@ -448,7 +448,8 @@ export function getGrinderSettingConfig(grinder = '') {
   if (!name) return null;
   const config = grinderSettingConfigs.find((item) => item.aliases.some((alias) => name.includes(alias)));
   if (!config) return null;
-  const { aliases, ...publicConfig } = config;
+  const publicConfig = { ...config };
+  delete publicConfig.aliases;
   return publicConfig;
 }
 

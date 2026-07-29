@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f7f4ee" />
   <meta name="description" content="離線咖啡豆、器材、手沖配方、磨豆與杯測紀錄工具。" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
   <title>Coffee Lab｜咖啡豆、器材與沖煮紀錄</title>
 </head>
 <body>
@@ -18,7 +18,10 @@
       <h1>Coffee Lab</h1>
       <p class="subtitle">咖啡豆資料、器材組合、手沖配方、磨豆與杯測紀錄，一個離線工具完成。</p>
     </div>
-    <div class="privacy-pill" title="資料只儲存在這部裝置的瀏覽器">🔒 本機記憶</div>
+    <div class="topbar-actions">
+      <button id="installApp" type="button" hidden>安裝 App</button>
+      <div class="privacy-pill" title="沖煮紀錄只儲存在這部裝置；匿名 Beta 數據按你選擇傳送">🔒 私隱優先 Beta</div>
+    </div>
   </header>
 
   <nav class="tabs" aria-label="主要功能">
@@ -28,6 +31,7 @@
     <button class="tab" data-tab="reference">咖啡參考庫</button>
     <button class="tab" data-tab="cupping">杯測紀錄</button>
     <button class="tab" data-tab="data">常用資料／備份</button>
+    <button class="tab" data-tab="settings">Beta 設定</button>
   </nav>
 
   <main>
@@ -444,9 +448,132 @@
         <article class="card"><h3>匯出與備份</h3><p>下載 JSON 可完整備份紀錄、咖啡豆資料及器材組合；CSV 方便試算表整理。</p><div class="stack"><button id="exportJson" class="primary">下載完整 JSON</button><button id="exportBrewCsv">下載沖煮配方 CSV</button><button id="exportGrindCsv">下載味道紀錄 CSV</button><button id="exportCuppingCsv">下載杯測 CSV</button></div></article>
         <article class="card"><h3>匯入與清除</h3><p>匯入只會讀取你選擇的 JSON 檔；不會上傳到伺服器。</p><div class="stack"><label class="file-button">選擇 JSON<input id="importJson" type="file" accept="application/json" /></label><button id="clearAll" class="danger">清除全部本機資料</button></div></article>
       </div>
-      <article class="card privacy-card"><h3>私隱設計</h3><p>本工具沒有帳戶、後端資料庫、分析追蹤或雲端同步。咖啡參考庫隨 App 離線提供；紀錄、常用咖啡豆、器材組合與上次設定存於瀏覽器 localStorage。清除瀏覽器網站資料會刪除個人紀錄，因此請定期匯出備份。</p></article>
+      <article class="card privacy-card"><h3>私隱設計</h3><p>本工具沒有帳戶或雲端咖啡紀錄。咖啡參考庫隨 App 離線提供；完整配方、杯測文字、咖啡豆、器材組合與上次設定只存於目前瀏覽器。Beta 分析只在你同意後傳送嚴格限制的匿名分類事件，不會傳送自由文字。</p></article>
+    </section>
+
+    <section id="settings" class="panel">
+      <div class="panel-heading">
+        <div><p class="section-label">BETA PRIVACY</p><h2>私隱與 Beta 設定</h2></div>
+      </div>
+      <form id="betaPrivacySettings" class="card beta-settings-form">
+        <div>
+          <h3>你可以隨時更改選擇</h3>
+          <p class="card-intro">三項選擇彼此獨立。關閉後會立即停止相關傳送；完整沖煮及杯測資料仍只留在本機。</p>
+        </div>
+        <label class="consent-choice is-required">
+          <input type="checkbox" checked disabled />
+          <span><strong>必要功能儲存</strong><small>保存配方、紀錄、器材、同意選擇及離線功能。App 運作所需，不能關閉。</small></span>
+        </label>
+        <label class="consent-choice">
+          <input id="settingsAnalyticsConsent" type="checkbox" />
+          <span><strong>匿名產品分析</strong><small>只傳送功能事件及粗略分類；不傳送姓名、電郵、文字輸入、完整配方或精確數值。</small></span>
+        </label>
+        <label class="consent-choice">
+          <input id="settingsReplayConsent" type="checkbox" />
+          <span><strong>Session Replay</strong><small>只記錄操作結構；所有輸入及畫面文字均遮蔽。預設關閉，必須由你明確開啟。</small></span>
+        </label>
+        <label class="consent-choice">
+          <input id="settingsBrewDataConsent" type="checkbox" />
+          <span><strong>匿名分享沖煮數據</strong><small>只分享濾杯／磨豆機類別及時間區間，不分享豆名、刻度、完整配方或品飲筆記。</small></span>
+        </label>
+        <div class="action-row">
+          <button class="primary" type="submit">儲存私隱選擇</button>
+        </div>
+        <p id="privacySettingsStatus" class="form-message success-message" aria-live="polite"></p>
+      </form>
+
+      <section id="betaDeveloperPanel" class="card history-card developer-panel" hidden>
+        <div class="card-title-row">
+          <div><p class="section-label">DEVELOPER MODE</p><h3>Beta 管理</h3></div>
+          <span class="offline-badge">只顯示本機診斷資料</span>
+        </div>
+        <dl class="developer-status">
+          <div><dt>App 版本</dt><dd id="developerAppVersion">—</dd></div>
+          <div><dt>Analytics</dt><dd id="developerAnalyticsStatus">—</dd></div>
+          <div><dt>Session Replay</dt><dd id="developerReplayStatus">—</dd></div>
+          <div><dt>本機紀錄</dt><dd id="developerRecordCounts">—</dd></div>
+        </dl>
+        <div>
+          <h4>最近已觸發事件</h4>
+          <div id="developerRecentEvents" class="developer-events empty-state">未有事件。</div>
+        </div>
+        <div class="action-row">
+          <button id="clearBetaTestData" type="button">清除 Beta 測試數據</button>
+          <button id="exportDebugInfo" type="button">匯出除錯資訊</button>
+        </div>
+        <p class="microcopy">清除 Beta 測試數據會刪除這個瀏覽器內的咖啡豆、器材、配方、沖煮、杯測、診斷事件及問卷狀態，但保留私隱選擇。除錯檔不包含紀錄內容或自由文字。</p>
+      </section>
     </section>
   </main>
+
+  <button id="openFeedback" class="feedback-fab" type="button">提供意見</button>
+
+  <dialog id="betaConsentDialog" class="beta-dialog" aria-labelledby="betaConsentTitle">
+    <form id="betaConsentForm">
+      <p class="section-label">CLOSED BETA PRIVACY</p>
+      <h2 id="betaConsentTitle">先選擇你願意分享的資料</h2>
+      <p>完整咖啡豆、配方、杯測及文字筆記永遠只留在你的裝置。以下三項可以分別選擇，之後亦可在「Beta 設定」更改。</p>
+      <div class="consent-list">
+        <label class="consent-choice is-required">
+          <input type="checkbox" checked disabled />
+          <span><strong>必要功能儲存</strong><small>本機紀錄、同意選擇及離線 App 所需，不能關閉。</small></span>
+        </label>
+        <label class="consent-choice">
+          <input id="consentAnalytics" type="checkbox" />
+          <span><strong>匿名產品分析</strong><small>分享功能使用事件及粗略裝置分類，沒有自由文字或完整配方。</small></span>
+        </label>
+        <label class="consent-choice">
+          <input id="consentReplay" type="checkbox" />
+          <span><strong>Session Replay</strong><small>預設關閉。開啟後所有輸入及畫面文字仍會被遮蔽。</small></span>
+        </label>
+        <label class="consent-choice">
+          <input id="consentBrewData" type="checkbox" />
+          <span><strong>匿名分享沖煮數據</strong><small>只分享器材類別及完成時間區間，不分享豆名、刻度、評語或筆記。</small></span>
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button id="consentNecessaryOnly" type="button">只使用必要功能</button>
+        <button class="primary" type="submit">儲存選擇並開始</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="feedbackDialog" class="beta-dialog" aria-labelledby="feedbackTitle">
+    <form id="feedbackForm">
+      <p class="section-label">BETA FEEDBACK</p>
+      <h2 id="feedbackTitle">提供使用意見</h2>
+      <p>答案只會先儲存在本機，再由你明確使用系統分享功能選擇傳送對象。PostHog 只會收到「已提交意見」，不會收到答案文字。</p>
+      <label>1. 你剛才想完成甚麼？<textarea name="goal" rows="3" required></textarea></label>
+      <label>2. 哪個位置令你感到困難？<textarea name="difficulty" rows="3" required></textarea></label>
+      <label>3. 你最希望加入甚麼功能？<textarea name="feature" rows="3" required></textarea></label>
+      <div class="dialog-actions">
+        <button class="dialog-close" type="button">稍後再填</button>
+        <button class="primary" type="submit">儲存並分享</button>
+      </div>
+      <p id="feedbackStatus" class="form-message success-message" aria-live="polite"></p>
+    </form>
+  </dialog>
+
+  <dialog id="satisfactionDialog" class="beta-dialog compact-dialog" aria-labelledby="satisfactionTitle">
+    <div>
+      <p class="section-label">THIRD BREW CHECK-IN</p>
+      <h2 id="satisfactionTitle">完成第三次沖煮，整體感受如何？</h2>
+      <p>只會分享低／中／高滿意度分類，不會連同配方或文字紀錄。</p>
+      <div class="satisfaction-scale" aria-label="滿意度 1 至 5">
+        <button type="button" data-satisfaction="1" aria-label="1 分，非常不滿意">1</button>
+        <button type="button" data-satisfaction="2" aria-label="2 分">2</button>
+        <button type="button" data-satisfaction="3" aria-label="3 分">3</button>
+        <button type="button" data-satisfaction="4" aria-label="4 分">4</button>
+        <button type="button" data-satisfaction="5" aria-label="5 分，非常滿意">5</button>
+      </div>
+      <div class="dialog-actions"><button id="dismissSatisfaction" type="button">不回答及不再顯示</button></div>
+    </div>
+  </dialog>
+
+  <div id="appErrorToast" class="error-toast" role="alert" hidden>
+    <span id="appErrorMessage"></span>
+    <button id="dismissErrorToast" type="button" aria-label="關閉錯誤提示">關閉</button>
+  </div>
 
   <datalist id="countryOptions">
     <option value="Ethiopia"></option><option value="Kenya"></option><option value="Colombia"></option><option value="Panama"></option><option value="Costa Rica"></option><option value="Guatemala"></option><option value="Rwanda"></option><option value="Burundi"></option><option value="Brazil"></option><option value="Indonesia"></option><option value="Taiwan"></option>
@@ -489,7 +616,7 @@
   <datalist id="kettleOptions"><option value="Fellow Stagg EKG"></option><option value="Brewista Artisan"></option><option value="Hario Buono"></option></datalist>
   <datalist id="scaleOptions"><option value="Acaia Pearl"></option><option value="Acaia Lunar"></option><option value="Timemore Black Mirror"></option><option value="一般電子磅"></option></datalist>
 
-  <footer>Made for curious brewers · v0.4.4</footer>
-  <script type="module" src="app.js"></script>
+  <footer>Made for curious brewers · v0.5.0-beta.1</footer>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -1,82 +1,143 @@
-# Coffee Lab
+# Coffee Lab — 封閉 Beta
 
-一個 local-first、繁體中文、手機友善的咖啡工具：
+Coffee Lab 是一個繁體中文、mobile-first、local-first 的咖啡沖煮記錄 PWA。完整咖啡豆、配方、沖煮、杯測及文字備註只保存在使用者的瀏覽器；封閉 Beta 只會在明確同意後傳送嚴格限制的匿名產品事件。
 
-- 咖啡豆資料卡：國家／產地、豆名／批次、品種、處理方法、烘焙商、烘焙日期與烘焙程度
-- 器材組合：磨豆機、濾杯、濾紙、手沖壺、電子磅與其他器材
-- 自動記住上一次沖煮設定，避免每次重新輸入
-- 手沖粉水比例與分段注水計算
-- 主注水段數支援 1–5 段；選擇「1（一刀流）」可在悶蒸後一次完成主注水
-- 配方連動手沖計時器：開始、暫停、繼續、重設、聲音及震動提示
-- 常用濾杯、濾紙與磨豆機建議清單；仍可自由輸入其他型號
-- 按磨豆機制式提供研磨刻度 −／＋ 快捷鍵及拖動刻度條
-- 選擇磨豆機後，按品牌手沖起點、烘焙程度、處理法、粉量及注水段數提供可修改的研磨建議
-- 同豆同磨豆機有評分紀錄時，優先建議過往最高評分刻度；手動修改後不會被自動覆蓋
-- 沖煮／研磨／味道紀錄
-- 手沖頁及計時完成後提供「記錄今杯」捷徑，自動帶入咖啡豆、配方、器材及已用時間
-- 儲存後顯示同豆累積次數、與上次評分差異，並可直接前往比較或趨勢圖
-- 手沖頁顯示同豆上次結果及「下次想試」，以輕量提示鼓勵持續記錄
-- 同一款咖啡豆 2–5 次沖煮並排比較，包括各次烘焙程度
-- 原生 Canvas 風味趨勢圖（研磨刻度／總時間與酸質、甜感、乾淨度、整體評分）
-- 離線咖啡參考庫：12 個產地、22 個品種／品種群及 10 種處理方法
-- 參考庫支援中英文搜尋、類別篩選、資料來源及「常見傾向」閱讀提示
-- 正方形及 9:16 直向 PNG 配方卡下載與系統分享
-- 個人杯測紀錄與參考總分，可連結已保存咖啡豆及按豆篩選
-- JSON 備份、JSON 匯入與 CSV 匯出
-- PWA 離線使用
-- 無帳戶、無後端、無分析追蹤
+目前版本：`0.5.0-beta.1`
 
-## 啟動
+## 主要功能
 
-為確保 PWA 與 JavaScript 模組正常運作，建議啟動本機伺服器：
+- 咖啡豆、烘焙程度、器材組合、手沖配方、沖煮味道及杯測紀錄
+- 1–5 段主注水、配方連動計時器、聲音及震動提示
+- 常用磨豆機及可修改研磨建議、−／＋ 按鈕與拖動刻度
+- 同豆 2–5 次並排比較及原生 Canvas 風味趨勢
+- 正方形及 9:16 PNG 配方卡下載／系統分享
+- 咖啡參考庫、JSON 備份／遷移、CSV 匯出
+- 可安裝 PWA 及離線使用
+- 首次私隱同意、固定意見按鈕、第三次沖煮滿意度問卷
+- 只在開發者模式顯示的 Beta 管理頁
+
+## 技術與版本要求
+
+- Node.js `20.19` 或以上
+- pnpm `11.9.0`
+- Vite
+- Vercel
+- PostHog Web SDK（只有取得相應同意及 production analytics 開關啟用後才載入）
+
+## 本機開發
 
 ```bash
-npm run serve
+pnpm install
+cp .env.example .env.local
+pnpm dev
 ```
 
-然後開啟 `http://localhost:8080`。
+本機開發預設 `VITE_ANALYTICS_ENABLED=false`，即使勾選同意亦不會載入 PostHog 或傳送事件。
 
-## 測試
+完整品質檢查：
 
 ```bash
-npm test
+pnpm check
 ```
 
-## 資料與私隱
+分項指令：
 
-紀錄、咖啡豆資料、器材組合、提示偏好及上次設定只寫入目前瀏覽器的 `localStorage`。使用者可以匯出 JSON 完整備份；清除網站資料會刪除本機紀錄。參考庫隨 PWA 檔案離線提供，趨勢圖與配方卡亦在瀏覽器本機產生，不會上傳資料。
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm verify:build
+pnpm preview
+```
 
-版本 v0.4 會依次讀取 `coffeeLabDataV4`、舊版 `coffeeLabDataV3`、`coffeeLabDataV2` 及 `coffeeLabDataV1`，遷移後以新版格式保存。舊版 JSON 備份亦可繼續匯入；只有一個明確相符咖啡豆時，舊杯測紀錄才會自動補上關聯。
+`pnpm preview` 會用 production build 啟動本機預覽；PWA service worker 只在非 Vite development 模式註冊。
 
-## v0.4.4 使用提示
+## 環境變數
 
-1. 計時器預設在 0:00 悶蒸、0:45 開始第一段主注水，其後每 30 秒提示下一段，最後預留 45 秒滴濾；完成後可直接按「記錄今杯」或「完整杯測」。
-2. 手沖頁底部的「記錄今杯」會自動帶入目前咖啡豆、配方及器材；若計時器已開始，亦會帶入已用時間。補上味道、評分及「下次調整」便可儲存。
-3. 要使用同豆比較及趨勢圖，先保存咖啡豆資料，再於「沖煮紀錄」連結該咖啡豆並填寫刻度、時間及感官評分。累積兩次後可從儲存回饋直接比較。
-4. 在杯測頁選擇「連結已保存咖啡豆」，日後可按同一款豆篩選紀錄；未連結的自由輸入紀錄仍然保留。
-5. 參考庫的風味字眼只表示常見傾向，不是產地、品種或處理法的保證；應以實際批次及自己的杯測為準。
-6. 配方卡只輸出咖啡豆欄位、器材及配方步驟，不會加入自由文字備註或其他個人資料。
-7. 聲音、震動及系統分享功能視乎瀏覽器及裝置支援；不支援分享時仍可下載 PNG。
-8. 選擇支援的磨豆機後會自動套用手沖建議起點；烘焙程度、處理法、粉量及注水段數只作細微修正。用家可用 −／＋、刻度條或直接輸入修改，手動修改後系統不會突然覆蓋；按「套用建議」才會重新套用。
-9. Comandante C40、1Zpresso K-Ultra／ZP6、KINGrinder K6、Fellow Ode Gen 2／Opus、Baratza Encore／Encore ESP／Virtuoso+ 會使用品牌資料起點。無段或校正差異較大的型號不會提供虛假的通用精準值；同豆有評分紀錄後，仍可按個人最佳紀錄提供建議。
-10. 烘焙程度可選極淺焙至深焙；由於不同烘焙商的分類標準可能不同，應同時保留烘焙商及烘焙日期作判讀。
-11. 「1（一刀流）」仍保留獨立悶蒸階段，之後只安排一次主注水；計時器及累計水量會同步改為兩個階段。
+先複製 `.env.example`。所有以 `VITE_` 開頭的值都會進入瀏覽器 bundle，因此：
 
-## 參考庫來源
+- `VITE_POSTHOG_KEY` 只可放 PostHog Web project token；這是公開 client token，不是 secret。
+- 不可把 PostHog Personal API Key、Vercel token 或其他 secret 放入任何 `VITE_` 變數。
 
-- World Coffee Research Coffee Varieties Catalog
-- International Coffee Organization Economics & Statistics
-- Coffee Quality Institute Post-Harvest Processing
-- Specialty Coffee Association 對咖啡發酵與處理的教育文章
+| 變數 | Development | Preview | Production | 用途 |
+|---|---|---|---|---|
+| `VITE_POSTHOG_KEY` | 可留空 | Web project token | Web project token | PostHog 瀏覽器專案 token |
+| `VITE_POSTHOG_HOST` | `https://eu.i.posthog.com` 或所屬區域 | 同左 | 同左 | PostHog ingestion host |
+| `VITE_ANALYTICS_ENABLED` | `false` | `true` | `true` | deployment 級總開關 |
+| `VITE_APP_ENV` | `development` | `preview` | `production` | 除錯資訊中的環境名稱 |
+| `VITE_DEVELOPER_MODE` | `true`（可選） | `true`（建議） | `false` | 顯示 Beta 管理頁 |
 
-參考庫內容為繁體中文原創摘要，不複製官方風味輪圖像。來源連結只在使用者主動點擊後開啟。
+即使 deployment 開關是 `true`，三項可選資料仍然預設關閉，只有使用者逐項同意後才傳送。亦可在網址加上 `?developer=1`，在該次頁面顯示 Beta 管理頁。
 
-## 研磨建議資料來源
+## 連接 GitHub 與 Vercel
 
-- Comandante 官方 FAQ
-- 1Zpresso 官方手沖調校指南
-- KINGrinder 官方研磨刻度表
-- Fellow 官方手沖指南及配方
-- Baratza 官方 Hario V60 指南
+1. 把本資料夾提交並推送到 GitHub repository。
+2. 登入 Vercel，選擇 **Add New → Project**。
+3. 在 **Import Git Repository** 連接 GitHub，選擇 `JeremyFai11/coffee-toolkit`。
+4. Framework Preset 選 `Vite`。
+5. 確認：
+   - Install Command：`pnpm install --frozen-lockfile`
+   - Build Command：`pnpm run build`
+   - Output Directory：`dist`
+6. 在 **Project Settings → Environment Variables** 按上一節加入變數，並分別指定 Preview／Production。
+7. Deploy。之後推送主分支會更新 production；其他分支或 pull request 會產生 Preview URL。
+8. 在 Vercel 的 Deployment 檢查 `/`、重新整理各主要畫面、`/manifest.webmanifest` 及 `/service-worker.js`。
 
-研磨建議只在瀏覽器本機計算，不會將咖啡豆或沖煮紀錄傳送到品牌網站。品牌連結只在使用者主動點擊後開啟；建議是調校起點，不代表唯一正確刻度。
+`vercel.json` 已提供 SPA fallback rewrite，因此直接開啟或重新整理任何前端路徑都會回到 `index.html`，不會出現 GitHub Pages 式 404；同檔亦為 service worker 設定 no-cache 更新策略及基本安全 headers。
+
+## PostHog 設定
+
+1. 在 PostHog 建立 Web project，記下 Web project token 及所屬區域 ingestion host。
+2. 將 token 和 host 加到 Vercel Preview／Production 環境變數。
+3. 在 PostHog **Settings → Project → General** 關閉 IP address capture。IP 是否保存是 PostHog 專案端設定，不能只靠前端程式保證。
+4. 保持一般 autocapture 關閉。本 App 只接受下列自訂事件：
+   - `app_opened`
+   - `onboarding_started`
+   - `onboarding_completed`
+   - `equipment_added`
+   - `bean_added`
+   - `brew_started`
+   - `brew_completed`
+   - `brew_abandoned`
+   - `recipe_saved`
+   - `recipe_duplicated`
+   - `feedback_opened`
+   - `feedback_submitted`
+   - `data_exported`
+   - `data_imported`
+   - `pwa_install_prompt_shown`
+   - `pwa_installed`
+5. Session Replay 可在 PostHog project 保持可用，但前端預設 `disable_session_recording: true`；只有使用者另行勾選 Session Replay 才開始記錄。
+6. 以一個測試瀏覽器逐項測試同意／撤回，再在 PostHog Live events 檢查事件及屬性。
+
+統一的 `src/analytics.js` 會封鎖未知事件和未知屬性。容許屬性只有 app 版本、語言、粗略裝置／濾杯／磨豆機類別、onboarding 版本、粗略沖煮階段／時間／滿意度及資料操作類別。姓名、電郵、網址查詢字串、自由文字、品飲筆記、完整配方及精確沖煮數值不會傳送。
+
+Replay 設定會遮蔽所有輸入、所有畫面文字及元素屬性，並移除網絡 request／response body、headers 及 URL query。若不需要 Replay，建議在 PostHog 專案層亦完全停用。
+
+## 意見與私隱
+
+固定「提供意見」表格的三條自由文字答案只保存在本機。按「儲存並分享」後，App 會開啟系統分享選單，由測試者自行選擇電郵或通訊工具；不支援系統分享時會下載文字檔。PostHog 只會收到 `feedback_submitted` 及意見類別，不會收到答案。
+
+完成第三次計時沖煮後，App 只顯示一次 1–5 分簡短問卷；拒絕、關閉或回答後不會再次彈出。分析只收低／中／高分類。
+
+必要功能儲存包括 coffee records、偏好、同意選擇和離線 cache。匿名產品分析、Session Replay 及匿名分享沖煮分類可以分別選擇，日後可在「Beta 設定」立即更改。
+
+## Beta 管理頁
+
+設定 `VITE_DEVELOPER_MODE=true` 或使用 `?developer=1` 後，可在「Beta 設定」看到：
+
+- App 版本
+- Analytics／Session Replay 狀態
+- 本機各類紀錄數量
+- 最近 30 個允許事件、匿名屬性及是否實際傳送
+- 清除本瀏覽器內的 Beta 咖啡紀錄、診斷及問卷狀態（保留私隱選擇，操作前會確認）
+- 匯出不含紀錄內容或自由文字的除錯 JSON
+
+## PWA、離線與資料遷移
+
+Vite production build 會自動產生帶版本的 service worker precache 清單，包含 build 後的 hashed assets、manifest、180×180 iOS 圖示及其他本機資源。導覽在離線時回退至 cached `index.html`。
+
+版本仍會依次讀取 `coffeeLabDataV4`、`coffeeLabDataV3`、`coffeeLabDataV2` 及 `coffeeLabDataV1`，再以現行格式保存。舊版 JSON 備份可繼續匯入。清除網站資料會刪除本機紀錄，所以正式測試前應示範 JSON 備份。
+
+第一輪測試安排見 [BETA_TESTING.md](./BETA_TESTING.md)。

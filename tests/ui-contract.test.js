@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 
 const projectRoot = new URL('../', import.meta.url);
 const indexHtml = readFileSync(new URL('index.html', projectRoot), 'utf8');
@@ -24,15 +23,22 @@ test('grinder, editable setting and accessible suggestion status are grouped tog
   assert.match(styles, /@media \(max-width: 820px\)[\s\S]*?\.grind-pair\s*\{\s*grid-template-columns: 1fr;/);
 });
 
-test('every local service-worker asset exists for offline use', () => {
-  const assetsLiteral = serviceWorker.match(/const ASSETS = \[(.*?)\];/s)?.[1] || '';
-  const assets = [...assetsLiteral.matchAll(/'([^']+)'/g)].map((match) => match[1]);
-  assert.ok(assets.length > 0);
-  assets
-    .filter((asset) => asset !== './')
-    .forEach((asset) => assert.equal(
-      existsSync(fileURLToPath(new URL(asset.replace(/^\.\//, ''), projectRoot))),
-      true,
-      `${asset} should exist`
-    ));
+test('service-worker template is ready for the production build precache list', () => {
+  assert.match(serviceWorker, /__CACHE_VERSION__/);
+  assert.match(serviceWorker, /__PRECACHE_ASSETS__/);
+  assert.match(serviceWorker, /request\.mode === 'navigate'/);
+});
+
+test('Beta privacy, feedback and developer controls have stable unique hooks', () => {
+  [
+    'betaConsentDialog',
+    'betaConsentForm',
+    'settingsAnalyticsConsent',
+    'settingsReplayConsent',
+    'settingsBrewDataConsent',
+    'openFeedback',
+    'feedbackDialog',
+    'satisfactionDialog',
+    'betaDeveloperPanel'
+  ].forEach((id) => assert.match(indexHtml, new RegExp(`id="${id}"`)));
 });
